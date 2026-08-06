@@ -1,0 +1,63 @@
+from internal.domain.events.bus import EventBus, DomainEvent
+from internal.ai.orchestrator import AIOrchestrator
+from internal.storage.kuzu_repo import KuzuRepo
+from internal.storage.lance_repo import LanceRepo
+
+class RelationshipEngine:
+    def __init__(self, event_bus: EventBus, kuzu_db: KuzuRepo, lance_db: LanceRepo, ai: AIOrchestrator):
+        self.bus = event_bus
+        self.kuzu = kuzu_db
+        self.lance = lance_db
+        self.ai = ai
+        
+        # Subscribe to new KO discoveries
+        self.bus.subscribe("KnowledgeObjectDiscovered", self.on_ko_discovered)
+
+    async def on_ko_discovered(self, event: DomainEvent):
+        ko_id = event.payload["ko_id"]
+        content = event.payload.get("content", "")
+        
+        print(f"[RelationshipEngine] Processing newly discovered KO: {ko_id}")
+        
+        # 1. Generate Embedding
+        vector = await self.ai.generate_embedding(content)
+        self.lance.save_embedding(ko_id, content, vector)
+        
+        # 1.5 Extract Entities and link in Graph
+        extraction = await self.ai.extract_entities(content)
+        for entity_name in extraction.get("entities", []):
+            try:
+                # Clean up entity string for ID (remove spaces/special chars)
+                ent_id = f"ent_{''.join(e for e in entity_name if e.isalnum()).lower()}"
+                
+                # Merge the Entity node
+                q_node = f"MERGE (e:Entity {{id: '{ent_id}', name: '{entity_name}'}})"
+                self.kuzu.conn.execute(q_node)
+                
+                # Merge the relationship from KO to Entity
+                q_rel = f"MATCH (k:KnowledgeObject {{id: '{ko_id}'}}), (e:Entity {{id: '{ent_id}'}}) MERGE (k)-[:REFERENCES]->(e)"
+                self.kuzu.conn.execute(q_rel)
+                
+                print(f"[RelationshipEngine] Extracted and linked Entity: {entity_name}")
+            except Exception as e:
+                print(f"[RelationshipEngine] Failed to link entity {entity_name}: {e}")
+        
+        # 2. Vector Search for Semantic Similarity
+        similar_kos = self.lance.search(vector, limit=3)
+        
+        related_ids = []
+        for result in similar_kos:
+            # result might contain self, skip it
+            if result.get("id") != ko_id:
+                related_ids.append(result.get("id"))
+                
+                # 3. Create structural relationship in Graph DB
+                # In a real app, we'd execute a MERGE related_to query
+                print(f"[RelationshipEngine] Inferred semantic relationship: {ko_id} <-> {result.get('id')}")
+        
+        # 4. Emit RelationshipInferred event
+        if related_ids:
+            await self.bus.publish(DomainEvent(
+                name="RelationshipInferred",
+                payload={"source_ko": ko_id, "related_kos": related_ids}
+            ))

@@ -1,0 +1,90 @@
+import { useState, useEffect } from 'react';
+import { Search as SearchIcon, Mail, File, ChevronRight } from 'lucide-react';
+import type { ViewType } from '../App';
+
+interface SearchProps {
+  navigateTo: (view: ViewType, projectId?: number) => void;
+  query: string;
+  setQuery: (q: string) => void;
+}
+
+export default function Search({ navigateTo, query, setQuery }: SearchProps) {
+  const [results, setResults] = useState<any[]>([]);
+
+  useEffect(() => {
+    if (query.trim().length > 0) {
+      handleSearch();
+    }
+  }, [query]);
+
+  const handleSearch = () => {
+    fetch('http://127.0.0.1:8000/api/search', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query })
+    })
+      .then(res => res.json())
+      .then(data => {
+        setResults(data.results || []);
+      })
+      .catch(e => console.error("Search error", e));
+  };
+
+  return (
+    <div className="flex flex-col h-full animate-in fade-in duration-300">
+      <header className="mb-8 flex justify-between items-end">
+        <div className="w-full">
+          <h2 className="text-3xl font-semibold tracking-tight text-zinc-100">Search</h2>
+          <p className="text-sm font-medium uppercase tracking-wide text-zinc-500 mt-2">Find anything across your projects, emails, and files.</p>
+        </div>
+      </header>
+
+      <div className="mb-8">
+        <div className="relative">
+          <SearchIcon className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500" size={20} />
+          <input 
+            type="text" 
+            placeholder="What are you looking for?" 
+            value={query}
+            onChange={e => setQuery(e.target.value)}
+            onKeyDown={e => e.key === 'Enter' && handleSearch()}
+            className="w-full bg-[#141416] border border-zinc-800 rounded-xl pl-12 pr-4 py-4 text-base focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all outline-none text-zinc-100 placeholder-zinc-500 shadow-sm"
+          />
+        </div>
+      </div>
+
+      <div className="flex-1">
+        {results.length > 0 && (
+          <div className="space-y-4">
+            <h3 className="text-sm font-medium uppercase tracking-wide text-zinc-500 mb-4">{results.length} Results</h3>
+            {results.map(result => (
+              <div key={result.id} className="bg-[#141416] rounded-2xl p-5 hover:bg-[#1C1C1F] transition-colors duration-200 flex items-start gap-4 cursor-pointer group">
+                <div className="w-10 h-10 rounded-lg bg-[#1C1C1F] border border-zinc-800 flex items-center justify-center mt-1 shrink-0">
+                  {result.type === 'email' ? <Mail size={18} className="text-blue-400" /> : <File size={18} className="text-orange-400" />}
+                </div>
+                
+                <div className="flex-1">
+                  <div className="flex justify-between items-start mb-1">
+                    <h4 className="text-base font-medium text-zinc-100 group-hover:text-indigo-400 transition-colors">{result.title}</h4>
+                    <span className="text-xs text-zinc-500 whitespace-nowrap ml-4">{result.date}</span>
+                  </div>
+                  <p className="text-sm text-zinc-400 mb-2">{result.context}</p>
+                </div>
+                
+                <div className="self-center opacity-0 group-hover:opacity-100 transition-opacity ml-4">
+                  <ChevronRight size={20} className="text-zinc-500" />
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+        
+        {results.length === 0 && query.length > 0 && (
+          <div className="bg-[#141416] rounded-2xl p-12 text-center">
+            <p className="text-zinc-400 font-medium text-sm">No results found for "{query}"</p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

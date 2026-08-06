@@ -1,0 +1,21 @@
+# Python
+venv/
+__pycache__/
+*.py[cod]
+*.class
+.pytest_cache/
+.env
+
+# Node.js
+node_modules/
+dist/
+dist-electron/
+.npm/
+
+# Application Data
+data/
+contextai.db
+
+# OS Files
+.DS_Store
+Thumbs.db
