@@ -31,8 +31,10 @@ class HybridSearchEngine:
                 meta = json.loads(row_meta)
                 title = meta.get('subject', meta.get('title', meta.get('filename', row_source)))
                 date = meta.get('date', "Recently")
+                if not row_source and meta.get('path'):
+                    row_source = meta.get('path')
             except:
-                title = row_source
+                title = row_source or "Unknown Document"
                 
             ctx_q = "MATCH (k:KnowledgeObject {id: $id})-[:BELONGS_TO]->(c:Context) RETURN c.id AS cid, c.name AS cname"
             res = self.kuzu.conn.execute(ctx_q, {"id": ko_id})

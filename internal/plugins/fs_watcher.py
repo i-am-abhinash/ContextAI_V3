@@ -60,9 +60,8 @@ class FSWatcherConnector(Connector):
                     try:
                         raw_payload = await asyncio.get_running_loop().run_in_executor(
                             self.thread_pool, self._extract_file, file_path)
-                        if raw_payload["content"].strip():
-                            yield self.normalize(raw_payload, ko_id)
-                            self.db.set_value(f"processed_fs_{ko_id}", "1")
+                        yield self.normalize(raw_payload, ko_id)
+                        self.db.set_value(f"processed_fs_{ko_id}", "1")
                     except Exception as e:
                         print(f"[FSWatcher] Error extracting existing file {file_path}: {e}")
                         
@@ -83,9 +82,8 @@ class FSWatcherConnector(Connector):
                         
                     raw_payload = await asyncio.get_running_loop().run_in_executor(
                             self.thread_pool, self._extract_file, file_path)
-                    if raw_payload["content"].strip():
-                        yield self.normalize(raw_payload, ko_id)
-                        self.db.set_value(f"processed_fs_{ko_id}", "1")
+                    yield self.normalize(raw_payload, ko_id)
+                    self.db.set_value(f"processed_fs_{ko_id}", "1")
                 except Exception as e:
                     print(f"[FSWatcher] Error extracting file {file_path}: {e}")
         finally:
