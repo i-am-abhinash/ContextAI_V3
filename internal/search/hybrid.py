@@ -22,43 +22,58 @@ class HybridSearchEngine:
         final_results = []
         seen_ids = set()
         
-        # 2. Keyword/Metadata Retrieval (Graph Search)
+        # Helper to fetch context and append result
+        def append_result(ko_id, ko_type, row_meta, row_source, text_snippet, matched_via):
+            title = "Unknown Document"
+            date = "Recently"
+            import json
+            try:
+                meta = json.loads(row_meta)
+                title = meta.get('subject', meta.get('title', meta.get('filename', row_source)))
+                date = meta.get('date', "Recently")
+            except:
+                title = row_source
+                
+            ctx_q = "MATCH (k:KnowledgeObject {id: $id})-[:BELONGS_TO]->(c:Context) RETURN c.id AS cid, c.name AS cname"
+            res = self.kuzu.conn.execute(ctx_q, {"id": ko_id})
+            context_name = "Unknown Context"
+            if res.has_next():
+                context_name = res.get_next()[1]
+                
+            priority = 0 if matched_via == "filename" else (1 if matched_via == "content" else 2)
+                
+            final_results.append({
+                "id": ko_id,
+                "type": "email" if ko_type == "email" else "file",
+                "title": title,
+                "date": date,
+                "context": f"Found via {matched_via} match in '{context_name}'" + (f": {text_snippet[:80]}..." if text_snippet else ""),
+                "matched_via": matched_via,
+                "priority": priority,
+                "source": row_source # Keep absolute path handy for the UI
+            })
+            seen_ids.add(ko_id)
+
+        # 2a. Filename Retrieval (Graph Search on external_id)
+        print(f"[HybridSearch] Executing exact filename match for: '{query}'")
+        filename_q = "MATCH (k:KnowledgeObject) WHERE lower(k.external_id) CONTAINS lower($query) RETURN k.id, k.type, k.metadata, k.external_id LIMIT 10"
+        try:
+            fn_res = self.kuzu.conn.execute(filename_q, {"query": query})
+            while fn_res.has_next():
+                row = fn_res.get_next()
+                append_result(row[0], row[1], row[2], row[3], "", "filename")
+        except Exception as e:
+            print(f"[HybridSearch] Filename search error: {e}")
+
+        # 2b. Keyword/Metadata Retrieval (Graph Search)
         print(f"[HybridSearch] Executing exact metadata match for: '{query}'")
-        keyword_q = "MATCH (k:KnowledgeObject) WHERE lower(k.metadata) CONTAINS lower($query) RETURN k.id, k.type, k.metadata, k.source LIMIT 10"
+        keyword_q = "MATCH (k:KnowledgeObject) WHERE lower(k.metadata) CONTAINS lower($query) RETURN k.id, k.type, k.metadata, k.external_id LIMIT 10"
         try:
             kw_res = self.kuzu.conn.execute(keyword_q, {"query": query})
             while kw_res.has_next():
                 row = kw_res.get_next()
-                ko_id = row[0]
-                ko_type = row[1]
-                
-                title = "Unknown Document"
-                date = "Recently"
-                import json
-                try:
-                    meta = json.loads(row[2])
-                    title = meta.get('subject', meta.get('title', meta.get('filename', row[3])))
-                    date = meta.get('date', "Recently")
-                except:
-                    title = row[3]
-                    
-                # Query Kuzu for the context
-                ctx_q = "MATCH (k:KnowledgeObject {id: $id})-[:BELONGS_TO]->(c:Context) RETURN c.id AS cid, c.name AS cname"
-                res = self.kuzu.conn.execute(ctx_q, {"id": ko_id})
-                
-                context_name = "Unknown Context"
-                if res.has_next():
-                    ctx_row = res.get_next()
-                    context_name = ctx_row[1]
-                    
-                final_results.append({
-                    "id": ko_id,
-                    "type": "email" if ko_type == "email" else "file",
-                    "title": title,
-                    "date": date,
-                    "context": f"Found via direct keyword match in '{context_name}'"
-                })
-                seen_ids.add(ko_id)
+                if row[0] not in seen_ids:
+                    append_result(row[0], row[1], row[2], row[3], "", "content")
         except Exception as e:
             print(f"[HybridSearch] Keyword search error: {e}")
             
@@ -80,39 +95,15 @@ class HybridSearchEngine:
             text = ko.get("text")
             
             # Fetch metadata from Kuzu to populate title/type/date
-            meta_q = "MATCH (k:KnowledgeObject {id: $id}) RETURN k.type, k.metadata, k.source"
+            meta_q = "MATCH (k:KnowledgeObject {id: $id}) RETURN k.type, k.metadata, k.external_id"
             meta_res = self.kuzu.conn.execute(meta_q, {"id": ko_id})
             
-            ko_type = "file"
-            title = "Unknown Document"
-            date = "Recently"
             if meta_res.has_next():
                 row = meta_res.get_next()
-                ko_type = row[0]
-                import json
-                try:
-                    meta = json.loads(row[1])
-                    title = meta.get('subject', meta.get('title', meta.get('filename', row[2])))
-                    date = meta.get('date', "Recently")
-                except:
-                    title = row[2]
-            
-            # Query Kuzu for the context
-            q = "MATCH (k:KnowledgeObject {id: $id})-[:BELONGS_TO]->(c:Context) RETURN c.id AS cid, c.name AS cname"
-            res = self.kuzu.conn.execute(q, {"id": ko_id})
-            
-            context_name = "Unknown Context"
-            if res.has_next():
-                row = res.get_next()
-                context_name = row[1]
+                append_result(ko_id, row[0], row[1], row[2], text, "semantic")
                 
-            final_results.append({
-                "id": ko_id,
-                "type": "email" if ko_type == "email" else "file",
-                "title": title,
-                "date": date,
-                "context": f"Found via semantic match in '{context_name}': {text[:80]}..."
-            })
+        # Sort explicitly by matched_via priority
+        final_results.sort(key=lambda x: x["priority"])
             
         return {
             "query": query,

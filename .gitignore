@@ -19,3 +19,4 @@ contextai.db
 # OS Files
 .DS_Store
 Thumbs.db
+.venv/

@@ -25,13 +25,9 @@ class WindowsForcedBrowser(webbrowser.BaseBrowser):
 
 webbrowser.register('forced_windows', None, WindowsForcedBrowser())
 
-SCOPES = ['https://www.googleapis.com/auth/gmail.modify']
+SCOPES = ['https://www.googleapis.com/auth/gmail.modify', 'https://www.googleapis.com/auth/gmail.readonly']
 
 class EmailConnector(Connector):
-    """
-    Watches an inbox for new unread emails using the Gmail API (OAuth2) 
-    and yields them as KnowledgeObjects.
-    """
     def __init__(self, token_data: dict = None, client_id: str = None, client_secret: str = None):
         self.creds = None
         self._running = False
@@ -79,7 +75,7 @@ class EmailConnector(Connector):
                     }
                 }
                 flow = InstalledAppFlow.from_client_config(client_config, SCOPES)
-                webbrowser.get('forced_windows') # Ensure our browser is available
+                webbrowser.get('forced_windows')
                 self.creds = flow.run_local_server(port=0, browser='forced_windows')
 
         if self.creds and self.creds.valid:
@@ -110,20 +106,51 @@ class EmailConnector(Connector):
         finally:
             await self.disconnect()
 
+    def _calculate_base_importance(self, subject: str, snippet: str, headers: list, labels: list, thread_messages: int) -> float:
+        score = 0.2 # Base baseline
+        
+        text = (subject + " " + snippet).lower()
+        
+        # 1. Spam check (hard negative)
+        spam_keywords = ["lottery", "winner", "claim your prize", "prince", "crypto giveaway", "click here to claim", "viagra", "invest now"]
+        if any(kw in text for kw in spam_keywords):
+            return 0.0
+            
+        # 2. Urgency keywords
+        urgency_keywords = ["due", "asap", "urgent", "deadline", "action required"]
+        if any(kw in text for kw in urgency_keywords):
+            score += 0.3
+            
+        # 3. Unread status
+        if "UNREAD" in labels:
+            score += 0.1
+            
+        # 4. To vs Cc
+        to_header = next((h['value'].lower() for h in headers if h['name'].lower() == 'to'), '')
+        # Assuming our user's email is partially in the 'to' header if it's direct
+        # In a real app we'd compare against our own email address, but we can assume if there are many emails it's a mass blast.
+        if ',' not in to_header:
+            # Looks like a direct email
+            score += 0.2
+            
+        # 5. Thread reply count
+        if thread_messages > 1:
+            score += min(0.2, 0.05 * thread_messages) # Cap at +0.2 for long threads
+            
+        return min(0.9, score) # Cap base score at 0.9. Context linking will push it to 1.0!
+
     def _poll_unseen(self):
         messages = []
         if not self.service:
             return messages
             
         try:
-            # Fetch 10 most recent emails from the inbox
             results = self.service.users().messages().list(userId='me', q="in:inbox", maxResults=10).execute()
             messages_list = results.get('messages', [])
             
             for msg_meta in messages_list:
                 msg_id = msg_meta['id']
                 
-                # Check if we've already processed this email
                 if self.db.get_value(f"processed_email_{msg_id}"):
                     continue
                     
@@ -133,15 +160,28 @@ class EmailConnector(Connector):
                 subject = next((h['value'] for h in headers if h['name'] == 'Subject'), 'No Subject')
                 sender = next((h['value'] for h in headers if h['name'] == 'From'), 'Unknown Sender')
                 snippet = txt.get('snippet', '')
+                labels = txt.get('labelIds', [])
+                
+                # Fetch thread to get reply count
+                thread_id = txt.get('threadId')
+                thread_messages = 1
+                if thread_id:
+                    try:
+                        thread = self.service.users().threads().get(userId='me', id=thread_id, format='minimal').execute()
+                        thread_messages = len(thread.get('messages', []))
+                    except:
+                        pass
+                
+                importance = self._calculate_base_importance(subject, snippet, headers, labels, thread_messages)
                 
                 messages.append({
                     "subject": subject,
                     "from": sender,
                     "body": snippet,
-                    "msg_id": msg_id
+                    "msg_id": msg_id,
+                    "importance": importance
                 })
                 
-                # Mark as processed in our local database so we don't process it again
                 self.db.set_value(f"processed_email_{msg_id}", "1")
                 
         except Exception as e:
@@ -159,6 +199,7 @@ class EmailConnector(Connector):
             "type": "Email",
             "source_connector": "gmail_api",
             "external_id": raw_payload["msg_id"],
+            "importance_score": raw_payload["importance"],
             "metadata": {
                 "subject": raw_payload["subject"],
                 "from": raw_payload["from"]

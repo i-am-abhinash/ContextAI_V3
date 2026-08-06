@@ -35,6 +35,17 @@ function createWindow() {
     });
     return result.filePaths[0]; // Returns the path or undefined if canceled
   });
+  
+  const { shell } = require('electron');
+  ipcMain.handle('dialog:revealInFolder', async (event, filePath) => {
+    shell.showItemInFolder(filePath);
+    return true;
+  });
+  
+  ipcMain.handle('dialog:openFile', async (event, filePath) => {
+    await shell.openPath(filePath);
+    return true;
+  });
 }
 
 function startPythonServer() {

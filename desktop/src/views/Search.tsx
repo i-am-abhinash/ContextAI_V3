@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { Search as SearchIcon, Mail, File, ChevronRight } from 'lucide-react';
+import { Search as SearchIcon, File, Mail, ChevronRight, FolderOpen, ExternalLink } from 'lucide-react';
+import { revealInFolder, openFile } from '../utils/shell';
 import type { ViewType } from '../App';
 
 interface SearchProps {
@@ -64,15 +65,36 @@ export default function Search({ navigateTo, query, setQuery }: SearchProps) {
                 </div>
                 
                 <div className="flex-1">
-                  <div className="flex justify-between items-start mb-1">
-                    <h4 className="text-base font-medium text-zinc-100 group-hover:text-indigo-400 transition-colors">{result.title}</h4>
-                    <span className="text-xs text-zinc-500 whitespace-nowrap ml-4">{result.date}</span>
+                    <div className="flex justify-between items-start mb-1">
+                      <div className="flex items-center gap-2">
+                        <h4 className="text-base font-medium text-zinc-100 group-hover:text-indigo-400 transition-colors">{result.title}</h4>
+                        {result.matched_via && (
+                          <span className={`px-2 py-0.5 rounded-md text-[10px] font-medium uppercase tracking-wider ${
+                            result.matched_via === 'filename' ? 'bg-indigo-500/20 text-indigo-400' :
+                            result.matched_via === 'semantic' ? 'bg-emerald-500/20 text-emerald-400' :
+                            'bg-zinc-800 text-zinc-400'
+                          }`}>
+                            {result.matched_via} match
+                          </span>
+                        )}
+                      </div>
+                      <span className="text-xs text-zinc-500 whitespace-nowrap ml-4">{result.date}</span>
+                    </div>
+                    <p className="text-sm text-zinc-400 mb-2">{result.context}</p>
                   </div>
-                  <p className="text-sm text-zinc-400 mb-2">{result.context}</p>
-                </div>
                 
-                <div className="self-center opacity-0 group-hover:opacity-100 transition-opacity ml-4">
-                  <ChevronRight size={20} className="text-zinc-500" />
+                <div className="self-center opacity-0 group-hover:opacity-100 transition-opacity ml-4 flex gap-2">
+                    {result.source && result.type === 'file' && (
+                        <>
+                            <button onClick={(e) => { e.stopPropagation(); revealInFolder(result.source); }} className="p-2 hover:bg-zinc-800 rounded-md text-zinc-400 hover:text-indigo-400" title="Reveal in folder">
+                                <FolderOpen size={18} />
+                            </button>
+                            <button onClick={(e) => { e.stopPropagation(); openFile(result.source); }} className="p-2 hover:bg-zinc-800 rounded-md text-zinc-400 hover:text-indigo-400" title="Open file">
+                                <ExternalLink size={18} />
+                            </button>
+                        </>
+                    )}
+                    <ChevronRight size={20} className="text-zinc-500 self-center ml-2" />
                 </div>
               </div>
             ))}

@@ -7,8 +7,16 @@ from watchdog.events import FileSystemEventHandler
 from pkg.plugins.sdk import Connector
 import PyPDF2
 from internal.storage.sqlite_repo import SQLiteRepo
+from concurrent.futures import ThreadPoolExecutor
 
 SUPPORTED_EXTS = ('.txt', '.pdf', '.md', '.py', '.js', '.ts', '.jsx', '.tsx', '.json', '.csv', '.html', '.css')
+
+def _compute_file_hash_sync(file_path: str) -> str:
+    hash_sha256 = hashlib.sha256()
+    with open(file_path, "rb") as f:
+        for chunk in iter(lambda: f.read(4096), b""):
+            hash_sha256.update(chunk)
+    return hash_sha256.hexdigest()
 
 class FileHandler(FileSystemEventHandler):
     def __init__(self, loop, queue):
@@ -23,15 +31,12 @@ class FileHandler(FileSystemEventHandler):
             asyncio.run_coroutine_threadsafe(self.queue.put(event.src_path), self.loop)
 
 class FSWatcherConnector(Connector):
-    """
-    Watches a specific local directory for new files, parses them, 
-    and yields normalized KnowledgeObjects.
-    """
     def __init__(self, watch_dir: str):
         self.watch_dir = watch_dir
         self.observer = Observer()
         self.queue = asyncio.Queue()
         self.db = SQLiteRepo('sqlite:///contextai.db')
+        self.thread_pool = ThreadPoolExecutor(max_workers=4)
         
     async def connect(self, auth_credentials: Dict[str, str]) -> bool:
         if not os.path.exists(self.watch_dir):
@@ -40,7 +45,6 @@ class FSWatcherConnector(Connector):
         return True
 
     async def sync(self, since_timestamp: float) -> AsyncGenerator[Dict[str, Any], None]:
-        # Batch historical sync not implemented for this demo
         yield {}
 
     async def watch(self) -> AsyncGenerator[Dict[str, Any], None]:
@@ -54,7 +58,8 @@ class FSWatcherConnector(Connector):
                         continue
                         
                     try:
-                        raw_payload = self._extract_file(file_path)
+                        raw_payload = await asyncio.get_running_loop().run_in_executor(
+                            self.thread_pool, self._extract_file, file_path)
                         if raw_payload["content"].strip():
                             yield self.normalize(raw_payload, ko_id)
                             self.db.set_value(f"processed_fs_{ko_id}", "1")
@@ -68,10 +73,7 @@ class FSWatcherConnector(Connector):
         
         try:
             while True:
-                # Wait for a file creation event from the queue
                 file_path = await self.queue.get()
-                
-                # Small delay to ensure OS has finished writing the file
                 await asyncio.sleep(0.5)
                 
                 try:
@@ -79,7 +81,8 @@ class FSWatcherConnector(Connector):
                     if self.db.get_value(f"processed_fs_{ko_id}"):
                         continue
                         
-                    raw_payload = self._extract_file(file_path)
+                    raw_payload = await asyncio.get_running_loop().run_in_executor(
+                            self.thread_pool, self._extract_file, file_path)
                     if raw_payload["content"].strip():
                         yield self.normalize(raw_payload, ko_id)
                         self.db.set_value(f"processed_fs_{ko_id}", "1")
@@ -101,21 +104,24 @@ class FSWatcherConnector(Connector):
                     if text:
                         content += text + "\n"
         else:
-            # Try to read all other supported text/code files as utf-8
             try:
                 with open(file_path, 'r', encoding='utf-8') as f:
                     content = f.read()
             except UnicodeDecodeError:
                 pass
+                
+        content_hash = _compute_file_hash_sync(file_path)
+        stat = os.stat(file_path)
                         
         return {
             "path": file_path,
-            "size": os.path.getsize(file_path),
-            "content": content
+            "size": stat.st_size,
+            "mtime": stat.st_mtime,
+            "content": content,
+            "content_hash": content_hash
         }
 
     def normalize(self, raw_payload: Any, ko_id: str) -> Dict[str, Any]:
-        """Convert raw FS payload into a standardized KnowledgeObject dict."""
         return {
             "id": ko_id,
             "type": "Artifact",
@@ -124,7 +130,9 @@ class FSWatcherConnector(Connector):
             "metadata": {
                 "title": os.path.basename(raw_payload["path"]),
                 "path": raw_payload["path"],
-                "size": raw_payload["size"]
+                "size": raw_payload["size"],
+                "mtime": raw_payload["mtime"],
+                "content_hash": raw_payload["content_hash"]
             },
             "content": raw_payload["content"]
         }

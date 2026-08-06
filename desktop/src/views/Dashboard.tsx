@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { Calendar, Clock, AlertTriangle, ShieldAlert, Folder, File, Mail, Info, Inbox, Link2, Search, Sparkles, ChevronRight } from 'lucide-react';
+import { Search, Folder, Mail, MessageSquare, ChevronRight, Sparkles, Clock, File, ShieldAlert, FolderOpen, ExternalLink } from 'lucide-react';
+import { revealInFolder, openFile } from '../utils/shell';
 import type { ViewType } from '../App';
 
 interface DashboardProps {
@@ -94,16 +95,40 @@ export default function Dashboard({ navigateTo }: DashboardProps) {
             ) : (
               <div className="space-y-4">
                 {searchResults.map(result => (
-                  <div key={result.id} className="glass-card p-5 rounded-2xl flex items-start gap-4">
+                  <div key={result.id} className="glass-card p-5 rounded-2xl flex items-start gap-4 group">
                     <div className={`p-3 rounded-xl flex items-center justify-center shrink-0 ${result.type === 'email' ? 'bg-blue-500/10 text-blue-400' : 'bg-orange-500/10 text-orange-400'}`}>
                       {result.type === 'email' ? <Mail size={18}/> : <File size={18}/>}
                     </div>
                     <div className="flex-1">
                       <div className="flex justify-between items-center mb-1">
-                        <h4 className="font-semibold text-zinc-100">{result.title}</h4>
+                        <div className="flex items-center gap-2">
+                          <h4 className="font-semibold text-zinc-100">{result.title}</h4>
+                          {result.matched_via && (
+                            <span className={`px-2 py-0.5 rounded-md text-[10px] font-medium uppercase tracking-wider ${
+                              result.matched_via === 'filename' ? 'bg-indigo-500/20 text-indigo-400' :
+                              result.matched_via === 'semantic' ? 'bg-emerald-500/20 text-emerald-400' :
+                              'bg-zinc-800 text-zinc-400'
+                            }`}>
+                              {result.matched_via} match
+                            </span>
+                          )}
+                        </div>
                         <span className="text-xs font-medium text-zinc-500">{result.date}</span>
                       </div>
                       <p className="text-sm text-zinc-400 line-clamp-2 leading-relaxed">{result.context}</p>
+                    </div>
+                    <div className="self-center opacity-0 group-hover:opacity-100 transition-opacity ml-4 flex gap-2 shrink-0">
+                      {result.source && result.type === 'file' && (
+                          <>
+                              <button onClick={(e) => { e.stopPropagation(); revealInFolder(result.source); }} className="p-2 hover:bg-zinc-800 rounded-md text-zinc-400 hover:text-indigo-400" title="Reveal in folder">
+                                  <FolderOpen size={18} />
+                              </button>
+                              <button onClick={(e) => { e.stopPropagation(); openFile(result.source); }} className="p-2 hover:bg-zinc-800 rounded-md text-zinc-400 hover:text-indigo-400" title="Open file">
+                                  <ExternalLink size={18} />
+                              </button>
+                          </>
+                      )}
+                      <ChevronRight size={20} className="text-zinc-500 self-center ml-2" />
                     </div>
                   </div>
                 ))}
@@ -229,6 +254,33 @@ export default function Dashboard({ navigateTo }: DashboardProps) {
                     <div key={item.id} className="border-b border-red-500/10 pb-4 last:border-0 last:pb-0">
                       <h4 className="text-sm font-medium text-red-300 mb-1">{item.title}</h4>
                       <p className="text-xs text-red-300/70 leading-relaxed">{item.reason}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+            
+            {/* Priority Communications */}
+            {data.upcoming.length > 0 && (
+              <div className="glass-panel rounded-3xl p-8 mt-6">
+                <h2 className="text-lg font-semibold tracking-tight mb-5 flex items-center gap-2 text-indigo-400">
+                  <Mail size={18} /> Priority Communications
+                </h2>
+                <div className="space-y-4">
+                  {data.upcoming.map((item: any) => (
+                    <div key={item.id} className="border-b border-white/5 pb-4 last:border-0 last:pb-0 flex flex-col">
+                      <div className="flex justify-between items-start mb-1">
+                        <h4 className="text-sm font-medium text-zinc-100 line-clamp-1">{item.title}</h4>
+                        {item.importance_score >= 0.8 ? (
+                           <span className="text-[10px] font-bold tracking-wider uppercase bg-red-500/20 text-red-400 px-2 py-0.5 rounded ml-2 whitespace-nowrap">High Priority</span>
+                        ) : item.importance_score >= 0.5 ? (
+                           <span className="text-[10px] font-bold tracking-wider uppercase bg-amber-500/20 text-amber-400 px-2 py-0.5 rounded ml-2 whitespace-nowrap">Medium</span>
+                        ) : null}
+                      </div>
+                      <div className="flex justify-between items-center mt-1">
+                        <span className="text-[11px] text-zinc-500">{item.time}</span>
+                        <span className="text-[11px] text-indigo-400 font-medium cursor-pointer hover:underline">{item.action}</span>
+                      </div>
                     </div>
                   ))}
                 </div>

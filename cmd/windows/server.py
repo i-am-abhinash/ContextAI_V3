@@ -52,11 +52,6 @@ notif_engine = NotificationEngine(bus)
 search_engine = HybridSearchEngine(ai, kuzu_db, lance_db, ontology)
 sync_engine = SyncEngine(bus, sqlite_db, kuzu_db)
 
-def get_db():
-    conn = sqlite3.connect(os.path.join(DATA_DIR, "v3_metadata.db"))
-    conn.row_factory = sqlite3.Row
-    return conn
-
 active_websockets = []
 fs_plugin = None
 fs_task = None
@@ -74,7 +69,9 @@ async def run_email_watcher():
             normalized_ko['id'], 
             normalized_ko['type'], 
             normalized_ko['source_connector'], 
-            normalized_ko['metadata']
+            normalized_ko['metadata'],
+            normalized_ko.get('external_id', ''),
+            normalized_ko.get('importance_score', 0.0)
         )
         await bus.publish(DomainEvent(
             name="KnowledgeObjectDiscovered",
@@ -93,7 +90,9 @@ async def run_fs_watcher(path: str):
             normalized_ko["id"],
             normalized_ko["type"],
             normalized_ko.get("source_connector", "unknown"),
-            normalized_ko.get("metadata", {})
+            normalized_ko.get("metadata", {}),
+            normalized_ko.get('external_id', ''),
+            normalized_ko.get('importance_score', 0.0)
         )
         await bus.publish(DomainEvent(
             name="KnowledgeObjectDiscovered",
@@ -207,25 +206,16 @@ async def get_contexts():
                 "action": "View"
             })
             
-        # Basic opportunity detection: search graph for recent items that might be important
+        # Basic opportunity detection: search graph for emails sorted by importance
         upcoming = []
-        opp_query = "MATCH (k:KnowledgeObject) WHERE k.metadata CONTAINS 'opportunity' OR k.metadata CONTAINS 'deadline' OR k.metadata CONTAINS 'urgent' RETURN k"
+        opp_query = "MATCH (k:KnowledgeObject) WHERE k.type = 'Email' AND k.importance_score > 0.0 RETURN k ORDER BY k.importance_score DESC LIMIT 5"
         try:
             opp_res = kuzu_db.conn.execute(opp_query)
-            # Heuristic fake email / spam keywords
-            spam_keywords = ["lottery", "winner", "claim your prize", "prince", "crypto giveaway", "click here to claim", "viagra", "invest now"]
             
             while opp_res.has_next():
                 row = opp_res.get_next()
                 node = row[0]
                 meta = json.loads(node.get('metadata', '{}'))
-                subject = meta.get('subject', '').lower()
-                content = meta.get('content', '').lower()
-                
-                # Fake email detection filter
-                is_fake = any(spam_word in subject or spam_word in content for spam_word in spam_keywords)
-                if is_fake:
-                    continue
                 
                 upcoming.append({
                     "id": node.get('id', ''),
@@ -233,12 +223,11 @@ async def get_contexts():
                     "type": "opportunity",
                     "time": "Soon",
                     "project": "Workspace Engine",
-                    "action": "Review"
+                    "action": "Review",
+                    "importance_score": node.get('importance_score', 0.0)
                 })
-                
-                if len(upcoming) >= 3:
-                    break
-        except Exception as e:          pass
+        except Exception as e:
+            pass
             
         return {"contexts": contexts, "today": today, "upcoming": upcoming, "flagged": []}
     except Exception as e:
@@ -300,29 +289,101 @@ async def get_project(project_id: str):
 
 @app.get("/api/cleanup")
 async def get_cleanup():
-    """Return items suggested for cleanup (e.g., duplicate files)."""
+    """Return items suggested for cleanup (true content duplicates)."""
     try:
-        # Simple query to find duplicate KnowledgeObjects based on source
-        query = "MATCH (k:KnowledgeObject) WITH k.source AS src, count(k) AS cnt WHERE cnt > 1 RETURN src, cnt;"
+        query = "MATCH (k:KnowledgeObject) WHERE k.type = 'Artifact' RETURN k.id, k.external_id, k.metadata;"
         results = kuzu_db.conn.execute(query)
-        items = []
-        item_id = 0
+        hash_map = {}
+        
         while results.has_next():
             row = results.get_next()
-            src = row[0]
-            cnt = row[1]
-            if src:
+            ko_id, path, meta_str = row[0], row[1], row[2]
+            try:
+                meta = json.loads(meta_str)
+            except:
+                continue
+                
+            content_hash = meta.get("content_hash")
+            if not content_hash:
+                continue
+                
+            if content_hash not in hash_map:
+                hash_map[content_hash] = []
+                
+            hash_map[content_hash].append({
+                "ko_id": ko_id,
+                "path": path,
+                "size": meta.get("size", 0),
+                "mtime": meta.get("mtime", 0)
+            })
+            
+        items = []
+        group_id = 0
+        for h, files in hash_map.items():
+            if len(files) > 1:
                 items.append({
-                    "id": item_id,
-                    "type": "file",
-                    "title": f"Duplicate: {src.split('/')[-1] if '/' in src else src.split(chr(92))[-1]}",
-                    "reason": f"Found {cnt} identical instances in graph"
+                    "id": f"group_{group_id}",
+                    "hash": h,
+                    "type": "duplicate_group",
+                    "title": f"Duplicate Content: {len(files)} files",
+                    "copies": files
                 })
-                item_id += 1
+                group_id += 1
+                
         return {"items": items}
     except Exception as e:
         print(f"Failed cleanup query: {e}")
         return {"items": []}
+
+class CleanupAction(BaseModel):
+    ko_ids: list[str]
+
+import shutil
+import os
+
+@app.post("/api/cleanup/keep")
+async def cleanup_keep(req: CleanupAction):
+    # 'Keep' just ignores them from the UI, but in a real app might mark them in DB.
+    return {"status": "ok"}
+
+@app.post("/api/cleanup/archive")
+async def cleanup_archive(req: CleanupAction):
+    archive_dir = os.path.join(DATA_DIR, "archive")
+    os.makedirs(archive_dir, exist_ok=True)
+    
+    for ko_id in req.ko_ids:
+        query = "MATCH (k:KnowledgeObject {id: $id}) RETURN k.external_id"
+        res = kuzu_db.conn.execute(query, {"id": ko_id})
+        if res.has_next():
+            path = res.get_next()[0]
+            if os.path.exists(path):
+                filename = os.path.basename(path)
+                dest = os.path.join(archive_dir, f"{ko_id}_{filename}")
+                try:
+                    shutil.move(path, dest)
+                except Exception as e:
+                    print(f"Failed to move {path} to archive: {e}")
+                    
+        # Remove from Graph
+        kuzu_db.conn.execute("MATCH (k:KnowledgeObject {id: $id}) DETACH DELETE k", {"id": ko_id})
+    return {"status": "ok"}
+
+@app.post("/api/cleanup/delete")
+async def cleanup_delete(req: CleanupAction):
+    for ko_id in req.ko_ids:
+        query = "MATCH (k:KnowledgeObject {id: $id}) RETURN k.external_id"
+        res = kuzu_db.conn.execute(query, {"id": ko_id})
+        if res.has_next():
+            path = res.get_next()[0]
+            if os.path.exists(path):
+                try:
+                    os.remove(path)
+                except Exception as e:
+                    print(f"Failed to delete {path}: {e}")
+                    
+        # Remove from Graph
+        kuzu_db.conn.execute("MATCH (k:KnowledgeObject {id: $id}) DETACH DELETE k", {"id": ko_id})
+    return {"status": "ok"}
 
 @app.post("/api/search")
 async def search(req: SearchQuery):
@@ -345,13 +406,22 @@ async def chat_endpoint(req: ChatRequest):
     performs a hybrid search for relevant context, constructs a prompt,
     and streams the LLM response back.
     """
-    # 1. Fetch relevant context (omitted full logic for brevity, simulated prompt for now)
-    prompt = f"User Query: {req.query}\nContext ID: {req.context_id}\n\nPlease analyze."
+    # 1. Fetch relevant context
+    results = await search_engine.search(req.query)
+    
+    # Extract text from results to form context
+    context_texts = []
+    for r in results.get("results", [])[:3]:
+        context_texts.append(f"Source: {r.get('title')}\nContent: {r.get('context')}")
+    
+    context_str = "\n\n".join(context_texts) if context_texts else "No context found."
+    
+    prompt = f"User Query: {req.query}\nContext ID: {req.context_id}\n\nRelevant Information:\n{context_str}\n\nPlease analyze."
     
     # 2. Return a streaming response
     return StreamingResponse(
-        llm.generate_stream(prompt),
-        media_type="text/plain"
+        ai.generate_stream(prompt),
+        media_type="text/event-stream"
     )
 
 @app.websocket("/ws/events")

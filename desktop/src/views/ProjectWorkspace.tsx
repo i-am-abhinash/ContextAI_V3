@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { ArrowLeft, Mail, File, Info } from 'lucide-react';
+import { ArrowLeft, Mail, File, Info, FolderOpen, ExternalLink } from 'lucide-react';
+import { revealInFolder, openFile } from '../utils/shell';
 import type { ViewType } from '../App';
 
 interface ProjectWorkspaceProps {
@@ -70,13 +71,24 @@ export default function ProjectWorkspace({ projectId, navigateTo }: ProjectWorks
                   {item.context}
                 </p>
                 
-                <div className="relative inline-block">
+                <div className="relative flex items-center justify-between">
                   <button 
                     onClick={() => setActiveReasoningId(activeReasoningId === item.id ? null : item.id)}
                     className="text-xs font-medium text-indigo-400 hover:text-indigo-300 flex items-center gap-1.5 transition-colors"
                   >
                     <Info size={14} /> Why is this included?
                   </button>
+
+                  {item.source && item.type === 'file' && (
+                    <div className="flex gap-2">
+                        <button onClick={(e) => { e.stopPropagation(); revealInFolder(item.source); }} className="text-xs font-medium text-zinc-400 hover:text-indigo-400 flex items-center gap-1.5 transition-colors" title="Reveal in folder">
+                            <FolderOpen size={14} /> Reveal
+                        </button>
+                        <button onClick={(e) => { e.stopPropagation(); openFile(item.source); }} className="text-xs font-medium text-zinc-400 hover:text-indigo-400 flex items-center gap-1.5 transition-colors" title="Open file">
+                            <ExternalLink size={14} /> Open
+                        </button>
+                    </div>
+                  )}
                   
                   {activeReasoningId === item.id && (
                     <div className="absolute top-full left-0 mt-2 w-72 bg-[#1C1C1F] shadow-2xl border border-zinc-800 rounded-xl p-4 z-20 animate-in fade-in zoom-in-95 duration-150 text-xs">
