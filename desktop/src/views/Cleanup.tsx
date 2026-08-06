@@ -15,7 +15,7 @@ export default function Cleanup() {
 
   const handleAction = async (groupId: string, copyId: string, action: 'keep' | 'archive' | 'delete') => {
     try {
-      const res = await fetch(http://127.0.0.1:8000/api/cleanup/ + action, {
+      const res = await fetch('http://127.0.0.1:8000/api/cleanup/' + action, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ko_ids: [copyId] })
@@ -84,7 +84,7 @@ export default function Cleanup() {
                                 <div className="flex-1 min-w-0">
                                     <p className="text-sm text-zinc-300 truncate" title={copy.path}>{copy.path}</p>
                                     <p className="text-xs text-zinc-500">
-                                        {(copy.size / 1024).toFixed(1)} KB • {new Date(copy.mtime * 1000).toLocaleString()}
+                                        {(copy.size / 1024).toFixed(1)} KB â€¢ {new Date(copy.mtime * 1000).toLocaleString()}
                                     </p>
                                 </div>
                                 <div className="flex items-center gap-1 shrink-0">
@@ -103,7 +103,7 @@ export default function Cleanup() {
                                     <button 
                                         disabled={!isRevealed} 
                                         onClick={() => handleAction(group.id, copy.ko_id, 'delete')} 
-                                        className={p-2 rounded-lg transition-colors } 
+                                        className={`p-2 rounded-lg transition-colors ${!isRevealed ? 'text-zinc-700 cursor-not-allowed' : 'text-zinc-500 hover:text-red-400'}`}
                                         title={!isRevealed ? "You must reveal or open the file first to verify it" : "Delete"}
                                     >
                                         <Trash2 size={16} />
@@ -129,3 +129,4 @@ export default function Cleanup() {
     </div>
   );
 }
+
