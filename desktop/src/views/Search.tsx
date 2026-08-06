@@ -13,9 +13,12 @@ export default function Search({ navigateTo, query, setQuery }: SearchProps) {
   const [results, setResults] = useState<any[]>([]);
 
   useEffect(() => {
-    if (query.trim().length > 0) {
-      handleSearch();
-    }
+    const timer = setTimeout(() => {
+      if (query.trim().length > 0) {
+        handleSearch();
+      }
+    }, 300);
+    return () => clearTimeout(timer);
   }, [query]);
 
   const handleSearch = () => {
@@ -80,7 +83,18 @@ export default function Search({ navigateTo, query, setQuery }: SearchProps) {
                       </div>
                       <span className="text-xs text-zinc-500 whitespace-nowrap ml-4">{result.date}</span>
                     </div>
-                    <p className="text-sm text-zinc-400 mb-2">{result.context}</p>
+                    <div className="flex flex-col gap-2 mb-2">
+                        {result.context_name && result.context_name !== 'Unknown Context' && (
+                            <div className="flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-indigo-400 font-bold">
+                                <FolderOpen size={12} /> {result.context_name}
+                            </div>
+                        )}
+                        {result.snippet && (
+                            <p className="text-xs text-zinc-400 line-clamp-2 leading-relaxed bg-black/40 p-3 rounded-xl border border-white/5 font-mono break-all">
+                                {result.snippet}
+                            </p>
+                        )}
+                    </div>
                   </div>
                 
                 <div className="self-center opacity-0 group-hover:opacity-100 transition-opacity ml-4 flex gap-2">

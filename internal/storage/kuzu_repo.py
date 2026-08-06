@@ -32,11 +32,11 @@ class KuzuRepo:
                 pass
             
     def save_context_node(self, context_id: str, name: str, state: str):
-        query = "MERGE (c:Context {id: $id, name: $name, state: $state})"
+        query = "MERGE (c:Context {id: $id}) SET c.name = $name, c.state = $state"
         self.conn.execute(query, {"id": context_id, "name": name, "state": state})
         
     def save_ko_node(self, ko_id: str, type_name: str, source: str, metadata: dict, external_id: str = "", importance_score: float = 0.0):
-        query = "MERGE (k:KnowledgeObject {id: $id, type: $type, source: $source, external_id: $external_id, importance_score: $importance_score, metadata: $meta})"
+        query = "MERGE (k:KnowledgeObject {id: $id}) SET k.type = $type, k.source = $source, k.external_id = $external_id, k.importance_score = $importance_score, k.metadata = $meta"
         self.conn.execute(query, {"id": ko_id, "type": type_name, "source": source, "external_id": external_id, "importance_score": importance_score, "meta": json.dumps(metadata)})
         
     def link_ko_to_context(self, ko_id: str, context_id: str):

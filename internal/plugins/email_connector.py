@@ -194,8 +194,11 @@ class EmailConnector(Connector):
         return messages
 
     def normalize(self, raw_payload: Any) -> Dict[str, Any]:
+        import hashlib
+        # Generate a deterministic ID based on the message ID to prevent duplicates if the local DB state is lost
+        deterministic_id = hashlib.md5(raw_payload["msg_id"].encode()).hexdigest()[:8]
         return {
-            "id": f"ko_email_{str(uuid.uuid4())[:8]}",
+            "id": f"ko_email_{deterministic_id}",
             "type": "Email",
             "source_connector": "gmail_api",
             "external_id": raw_payload["msg_id"],

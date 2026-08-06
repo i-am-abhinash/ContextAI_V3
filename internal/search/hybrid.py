@@ -49,7 +49,8 @@ class HybridSearchEngine:
                 "type": "email" if ko_type == "email" else "file",
                 "title": title,
                 "date": date,
-                "context": f"Found via {matched_via} match in '{context_name}'" + (f": {text_snippet[:80]}..." if text_snippet else ""),
+                "context_name": context_name,
+                "snippet": text_snippet[:120].strip() + "..." if text_snippet and text_snippet.strip() else "",
                 "matched_via": matched_via,
                 "priority": priority,
                 "source": row_source # Keep absolute path handy for the UI
@@ -82,7 +83,9 @@ class HybridSearchEngine:
         # 3. Vector Retrieval (Semantic Search)
         print(f"[HybridSearch] Executing semantic search for: '{query}'")
         vector = await self.ai.generate_embedding(query)
-        lance_results = self.lance.search(vector, limit=20)
+        # Limit to top 5 and filter out weak matches to reduce irrelevant noise
+        lance_results = self.lance.search(vector, limit=5)
+        lance_results = [r for r in lance_results if r.get("_distance", 0) < 1.1]
         
         # 4. Graph Traversal for Vector Results (Context Retrieval)
         # For every semantically matched document, find its parent Context

@@ -39,6 +39,12 @@ os.makedirs(DATA_DIR, exist_ok=True)
 
 sqlite_db = SQLiteRepo(f'sqlite:///{os.path.join(DATA_DIR, "v3_metadata.db")}')
 kuzu_db = KuzuRepo(os.path.join(DATA_DIR, "v3_graph_v3"))
+try:
+    kuzu_db.conn.execute("MATCH (c:Context) WHERE c.id STARTS WITH 'ctx_auto_' DETACH DELETE c")
+    print("Cleaned up old ctx_auto contexts from Kuzu.")
+except Exception as e:
+    print(f"Failed to cleanup ctx_auto: {e}")
+    
 lance_db = LanceRepo(os.path.join(DATA_DIR, "v3_vector_v2"))
 ai = AIOrchestrator()
 ontology = OntologyEngine()
@@ -75,7 +81,7 @@ async def run_email_watcher():
         )
         await bus.publish(DomainEvent(
             name="KnowledgeObjectDiscovered",
-            payload={"ko_id": normalized_ko['id'], "content": normalized_ko['content']}
+            payload={"ko_id": normalized_ko['id'], "content": normalized_ko['content'], "type": normalized_ko['type']}
         ))
 
 async def run_fs_watcher(path: str):
@@ -96,7 +102,7 @@ async def run_fs_watcher(path: str):
         )
         await bus.publish(DomainEvent(
             name="KnowledgeObjectDiscovered",
-            payload={"ko_id": normalized_ko['id'], "content": normalized_ko['content']}
+            payload={"ko_id": normalized_ko['id'], "content": normalized_ko['content'], "type": normalized_ko['type']}
         ))
 
 async def broadcast_ws_event(event: DomainEvent):
@@ -208,23 +214,30 @@ async def get_contexts():
             
         # Basic opportunity detection: search graph for emails sorted by importance
         upcoming = []
-        opp_query = "MATCH (k:KnowledgeObject) WHERE k.type = 'Email' AND k.importance_score > 0.0 RETURN k ORDER BY k.importance_score DESC LIMIT 5"
+        seen_titles = set()
+        opp_query = "MATCH (k:KnowledgeObject) WHERE k.type = 'Email' AND k.importance_score > 0.0 RETURN k ORDER BY k.importance_score DESC LIMIT 20"
         try:
             opp_res = kuzu_db.conn.execute(opp_query)
             
-            while opp_res.has_next():
+            while opp_res.has_next() and len(upcoming) < 5:
                 row = opp_res.get_next()
                 node = row[0]
                 meta = json.loads(node.get('metadata', '{}'))
+                title = meta.get('subject', 'Detected Opportunity')
+                
+                if title in seen_titles:
+                    continue
+                seen_titles.add(title)
                 
                 upcoming.append({
                     "id": node.get('id', ''),
-                    "title": meta.get('subject', 'Detected Opportunity'),
+                    "title": title,
                     "type": "opportunity",
                     "time": "Soon",
                     "project": "Workspace Engine",
                     "action": "Review",
-                    "importance_score": node.get('importance_score', 0.0)
+                    "importance_score": node.get('importance_score', 0.0),
+                    "external_id": node.get('external_id', '')
                 })
         except Exception as e:
             pass
@@ -269,7 +282,7 @@ async def get_project(project_id: str):
             item = {
                 "id": node.get('id', ''),
                 "type": node.get('type', 'file'),
-                "title": meta.get('subject', meta.get('filename', node.get('source', 'Unknown Document'))),
+                "title": meta.get('subject', meta.get('title', meta.get('filename', node.get('source', 'Unknown Document')))),
                 "date": meta.get('date', "Recently"),
                 "context": f"Matched into semantic cluster {project_id[:8]}"
             }
@@ -286,6 +299,15 @@ async def get_project(project_id: str):
     except Exception as e:
         print(f"Failed to fetch project {project_id}: {e}")
         return {"project": None, "items": []}
+
+class OpenUrlRequest(BaseModel):
+    url: str
+
+@app.post("/api/open-url")
+async def open_url(req: OpenUrlRequest):
+    import webbrowser
+    webbrowser.open(req.url)
+    return {"status": "ok"}
 
 @app.get("/api/cleanup")
 async def get_cleanup():

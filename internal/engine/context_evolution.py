@@ -20,11 +20,21 @@ class ContextEvolutionEngine:
         print(f"[ContextEvolution] Analyzing graph density for {source_ko} and {related_kos}...")
         
         # In a production app, we would query Kuzu for density clustering (e.g. Louvain).
-        # For Phase 2, we bucket all unassigned items for the day into a single Emergent Context
-        import datetime
-        date_str = datetime.datetime.now().strftime("%Y%m%d")
-        new_context_id = f"ctx_auto_{date_str}"
-        new_context_name = f"Emergent Context ({datetime.datetime.now().strftime('%b %d, %Y')})"
+        # For Phase 2, we bucket items based on their primary entity
+        primary_entity = event.payload.get("primary_entity")
+        source_type = event.payload.get("source_type", "Unknown")
+        
+        if source_type != "Email":
+            print(f"[ContextEvolution] Source {source_ko} is a {source_type}. Skipping auto-workspace creation.")
+            return
+            
+        if not primary_entity:
+            print(f"[ContextEvolution] No primary entity found for {source_ko}. Skipping workspace creation.")
+            return
+            
+        ent_safe = ''.join(e for e in primary_entity if e.isalnum()).lower()
+        new_context_id = f"ctx_{ent_safe}"
+        new_context_name = f"{primary_entity} Workspace"
         
         # Check if the daily bucket already exists
         existing_ctx = self.sqlite.get_context(new_context_id)

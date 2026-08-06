@@ -37,23 +37,26 @@ export default function Dashboard({ navigateTo }: DashboardProps) {
   }, []);
 
   useEffect(() => {
-    if (searchQuery.trim().length > 2) {
-      setIsSearching(true);
-      fetch('http://127.0.0.1:8000/api/search', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query: searchQuery })
-      })
-        .then(res => res.json())
-        .then(data => {
-          setSearchResults(data.results || []);
-          setIsSearching(false);
+    const timer = setTimeout(() => {
+      if (searchQuery.trim().length > 2) {
+        setIsSearching(true);
+        fetch('http://127.0.0.1:8000/api/search', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query: searchQuery })
         })
-        .catch(() => setIsSearching(false));
-    } else {
-      setSearchResults([]);
-      setIsSearching(false);
-    }
+          .then(res => res.json())
+          .then(data => {
+            setSearchResults(data.results || []);
+            setIsSearching(false);
+          })
+          .catch(() => setIsSearching(false));
+      } else {
+        setSearchResults([]);
+        setIsSearching(false);
+      }
+    }, 300);
+    return () => clearTimeout(timer);
   }, [searchQuery]);
 
   if (!data) return <div className="p-8 flex justify-center items-center h-full"><div className="w-8 h-8 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin"></div></div>;
@@ -115,7 +118,18 @@ export default function Dashboard({ navigateTo }: DashboardProps) {
                         </div>
                         <span className="text-xs font-medium text-zinc-500">{result.date}</span>
                       </div>
-                      <p className="text-sm text-zinc-400 line-clamp-2 leading-relaxed">{result.context}</p>
+                      <div className="flex flex-col gap-2 mb-2">
+                          {result.context_name && result.context_name !== 'Unknown Context' && (
+                              <div className="flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-indigo-400 font-bold mt-1">
+                                  <FolderOpen size={12} /> {result.context_name}
+                              </div>
+                          )}
+                          {result.snippet && (
+                              <p className="text-xs text-zinc-400 line-clamp-2 leading-relaxed bg-black/40 p-3 rounded-xl border border-white/5 font-mono break-all">
+                                  {result.snippet}
+                              </p>
+                          )}
+                      </div>
                     </div>
                     <div className="self-center opacity-0 group-hover:opacity-100 transition-opacity ml-4 flex gap-2 shrink-0">
                       {result.source && result.type === 'file' && (
@@ -279,7 +293,24 @@ export default function Dashboard({ navigateTo }: DashboardProps) {
                       </div>
                       <div className="flex justify-between items-center mt-1">
                         <span className="text-[11px] text-zinc-500">{item.time}</span>
-                        <span className="text-[11px] text-indigo-400 font-medium cursor-pointer hover:underline">{item.action}</span>
+                        <span 
+                          onClick={() => {
+                            let url = 'https://mail.google.com/mail/u/0/#inbox';
+                            if (item.external_id) {
+                              url += `/${item.external_id}`;
+                            } else if (item.title) {
+                              url = `https://mail.google.com/mail/u/0/#search/${encodeURIComponent(item.title)}`;
+                            }
+                            fetch('http://127.0.0.1:8000/api/open-url', {
+                              method: 'POST',
+                              headers: { 'Content-Type': 'application/json' },
+                              body: JSON.stringify({ url })
+                            }).catch(console.error);
+                          }}
+                          className="text-[11px] text-indigo-400 font-medium cursor-pointer hover:underline"
+                        >
+                          {item.action}
+                        </span>
                       </div>
                     </div>
                   ))}
