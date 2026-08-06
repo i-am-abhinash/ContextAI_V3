@@ -25,8 +25,10 @@ class RelationshipEngine:
         
         # 1.5 Extract Entities and link in Graph
         extraction = await self.ai.extract_entities(content)
-        for entity_name in extraction.get("entities", []):
+        for ent in extraction.get("entities", []):
             try:
+                entity_name = ent["name"]
+                entity_label = ent["label"]
                 # Clean up entity string for ID (remove spaces/special chars)
                 ent_id = f"ent_{''.join(e for e in entity_name if e.isalnum()).lower()}"
                 if ent_id == "ent_":
@@ -35,17 +37,17 @@ class RelationshipEngine:
                     ent_id = f"ent_{hashlib.md5(entity_name.encode()).hexdigest()[:8]}"
                 
                 # Merge the Entity node
-                q_node = "MERGE (e:Entity {id: $ent_id}) SET e.name = $name"
-                self.kuzu.conn.execute(q_node, {"ent_id": ent_id, "name": entity_name})
+                q_node = "MERGE (e:Entity {id: $ent_id}) SET e.name = $name, e.label = $label"
+                self.kuzu.conn.execute(q_node, {"ent_id": ent_id, "name": entity_name, "label": entity_label})
                 
                 # Merge the relationship from KO to Entity
                 q_rel = "MATCH (k:KnowledgeObject {id: $ko_id}), (e:Entity {id: $ent_id}) MERGE (k)-[:REFERENCES]->(e)"
                 self.kuzu.conn.execute(q_rel, {"ko_id": ko_id, "ent_id": ent_id})
                 
                 safe_name = entity_name.encode('cp1252', 'replace').decode('cp1252')
-                print(f"[RelationshipEngine] Extracted and linked Entity: {safe_name}")
+                print(f"[RelationshipEngine] Extracted and linked Entity: {safe_name} ({entity_label})")
             except Exception as e:
-                safe_name = entity_name.encode('cp1252', 'replace').decode('cp1252')
+                safe_name = ent["name"].encode('cp1252', 'replace').decode('cp1252') if isinstance(ent, dict) else str(ent)
                 print(f"[RelationshipEngine] Failed to link entity {safe_name}: {e}")
         
         # 2. Vector Search for Semantic Similarity
@@ -63,9 +65,8 @@ class RelationshipEngine:
         
         # 4. Emit RelationshipInferred event
         if related_ids:
-            primary_entity = extraction.get("entities", [None])[0] if extraction.get("entities") else None
             ko_type = event.payload.get("type", "Unknown")
             await self.bus.publish(DomainEvent(
                 name="RelationshipInferred",
-                payload={"source_ko": ko_id, "source_type": ko_type, "related_kos": related_ids, "primary_entity": primary_entity}
+                payload={"source_ko": ko_id, "source_type": ko_type, "related_kos": related_ids, "entities": extraction.get("entities", [])}
             ))

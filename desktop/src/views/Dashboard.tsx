@@ -22,6 +22,7 @@ export default function Dashboard({ navigateTo }: DashboardProps) {
            projects: json.contexts || [],
            upcoming: json.upcoming || [],
            flagged: json.flagged || [],
+           insights: json.insights || [],
            connections: { gmail_connected: false, watched_folders: [] }
          });
       })
@@ -219,18 +220,16 @@ export default function Dashboard({ navigateTo }: DashboardProps) {
                   <Sparkles className="text-purple-400" size={18} /> Context Intelligence
                </h2>
                <div className="space-y-4">
-                 <div className="flex items-start gap-3 text-sm">
-                   <div className="w-1.5 h-1.5 rounded-full bg-purple-400 mt-2 shrink-0 shadow-[0_0_8px_rgba(192,132,252,0.6)]" />
-                   <p className="text-zinc-300 leading-relaxed">Your <span className="font-semibold text-white">ACADESK</span> presentation has been successfully grouped with its related assets.</p>
-                 </div>
-                 <div className="flex items-start gap-3 text-sm">
-                   <div className="w-1.5 h-1.5 rounded-full bg-amber-400 mt-2 shrink-0 shadow-[0_0_8px_rgba(251,191,36,0.6)]" />
-                   <p className="text-zinc-300 leading-relaxed">Found 3 duplicate certificates in your local files.</p>
-                 </div>
-                 <div className="flex items-start gap-3 text-sm">
-                   <div className="w-1.5 h-1.5 rounded-full bg-blue-400 mt-2 shrink-0 shadow-[0_0_8px_rgba(96,165,250,0.6)]" />
-                   <p className="text-zinc-300 leading-relaxed">Resume hasn't been updated since last year. Consider updating it for your upcoming applications.</p>
-                 </div>
+                 {data.insights && data.insights.length > 0 ? (
+                   data.insights.map((insight: any, i: number) => (
+                     <div key={i} className="flex items-start gap-3 text-sm">
+                       <div className={`w-1.5 h-1.5 rounded-full mt-2 shrink-0 ${insight.type === 'workspace' ? 'bg-purple-400 shadow-[0_0_8px_rgba(192,132,252,0.6)]' : insight.type === 'duplicate' ? 'bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.6)]' : 'bg-blue-400 shadow-[0_0_8px_rgba(96,165,250,0.6)]'}`} />
+                       <p className="text-zinc-300 leading-relaxed">{insight.text}</p>
+                     </div>
+                   ))
+                 ) : (
+                   <p className="text-zinc-500 text-sm italic">AI is monitoring your graph for new insights...</p>
+                 )}
                </div>
             </div>
           </div>

@@ -24,15 +24,19 @@ class LocalLLMConnector:
         """
         Streams a response from the LLM. Yields markdown text chunks.
         """
-        # Determine if we need mock mode on every request, in case Ollama starts/stops
+        import os
         is_ollama_available = await self._check_ollama()
         
         if not is_ollama_available:
-            self._mock_mode = True
-            print("[LocalLLMConnector] Ollama unreachable. Using MOCK MODE for LLM streaming.")
-            async for chunk in self._mock_stream_generator(prompt):
-                yield chunk
-            return
+            if os.environ.get("CONTEXTAI_MOCK_LLM") == "1":
+                self._mock_mode = True
+                print("[LocalLLMConnector] Ollama unreachable. Using MOCK MODE for LLM streaming.")
+                async for chunk in self._mock_stream_generator(prompt):
+                    yield chunk
+                return
+            else:
+                yield "Error: Local LLM (Ollama) is not running. Please start Ollama or set CONTEXTAI_MOCK_LLM=1 to use mock mode."
+                return
             
         # Real Ollama generation
         try:

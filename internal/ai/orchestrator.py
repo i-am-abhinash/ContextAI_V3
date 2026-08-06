@@ -28,11 +28,11 @@ class AIOrchestrator:
         for ent in doc.ents:
             # We are interested in Persons, Organizations, and Locations
             if ent.label_ in ["PERSON", "ORG", "GPE", "LOC", "PRODUCT", "EVENT"]:
-                if ent.text not in entities:
-                    entities.append(ent.text)
+                if not any(e["name"] == ent.text for e in entities):
+                    entities.append({"name": ent.text, "label": ent.label_})
                     
         return {
-            "entities": entities if entities else ["Generic Document"],
+            "entities": entities,
             "summary": f"Extracted {len(entities)} named entities.",
             "confidence": 0.85
         }

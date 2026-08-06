@@ -16,12 +16,16 @@ class KuzuRepo:
         try:
             self.conn.execute("CREATE NODE TABLE Context (id STRING, name STRING, state STRING, PRIMARY KEY (id))")
             self.conn.execute("CREATE NODE TABLE KnowledgeObject (id STRING, type STRING, source STRING, external_id STRING, importance_score DOUBLE, metadata STRING, PRIMARY KEY (id))")
-            self.conn.execute("CREATE NODE TABLE Entity (id STRING, name STRING, PRIMARY KEY (id))")
+            self.conn.execute("CREATE NODE TABLE Entity (id STRING, name STRING, label STRING, PRIMARY KEY (id))")
             self.conn.execute("CREATE REL TABLE BELONGS_TO (FROM KnowledgeObject TO Context)")
             self.conn.execute("CREATE REL TABLE RELATED_TO (FROM KnowledgeObject TO KnowledgeObject, confidence DOUBLE)")
             self.conn.execute("CREATE REL TABLE REFERENCES (FROM KnowledgeObject TO Entity)")
         except Exception as e:
             # Tables likely already exist, try to upgrade schema
+            try:
+                self.conn.execute("ALTER TABLE Entity ADD label STRING DEFAULT 'UNKNOWN'")
+            except:
+                pass
             try:
                 self.conn.execute("ALTER TABLE KnowledgeObject ADD external_id STRING DEFAULT ''")
             except:

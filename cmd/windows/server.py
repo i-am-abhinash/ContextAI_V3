@@ -39,12 +39,7 @@ os.makedirs(DATA_DIR, exist_ok=True)
 
 sqlite_db = SQLiteRepo(f'sqlite:///{os.path.join(DATA_DIR, "v3_metadata.db")}')
 kuzu_db = KuzuRepo(os.path.join(DATA_DIR, "v3_graph_v3"))
-try:
-    kuzu_db.conn.execute("MATCH (c:Context) WHERE c.id STARTS WITH 'ctx_auto_' DETACH DELETE c")
-    print("Cleaned up old ctx_auto contexts from Kuzu.")
-except Exception as e:
-    print(f"Failed to cleanup ctx_auto: {e}")
-    
+
 lance_db = LanceRepo(os.path.join(DATA_DIR, "v3_vector_v2"))
 ai = AIOrchestrator()
 ontology = OntologyEngine()
@@ -187,10 +182,7 @@ async def get_contexts():
             }
             contexts.append(ctx_data)
         
-        # Format names to look pretty for the UI
-        for c in contexts:
-            c["name"] = f"Emergent {c['id'][:8]}" if c["id"].startswith("ctx_") else c["id"]
-            
+
         # Fetch some recent activity for Dashboard's "What Matters Now"
         recent_query = "MATCH (k:KnowledgeObject) RETURN k LIMIT 5;"
         recent_res = kuzu_db.conn.execute(recent_query)
@@ -293,8 +285,13 @@ async def get_project(project_id: str):
                 item["type"] = "file"
                 
             items.append(item)
+        # Fetch actual context name from Kuzu
+        c_name_res = kuzu_db.conn.execute("MATCH (c:Context {id: $id}) RETURN c.name", {"id": project_id})
+        if c_name_res.has_next():
+            project_name = c_name_res.get_next()[0]
+        else:
+            project_name = project_id
             
-        project_name = f"Emergent {project_id[:8]}" if project_id.startswith("ctx_") else project_id
         return {"project": {"id": project_id, "name": project_name}, "items": items}
     except Exception as e:
         print(f"Failed to fetch project {project_id}: {e}")
