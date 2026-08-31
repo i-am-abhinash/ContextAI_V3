@@ -29,6 +29,13 @@ class FileHandler(FileSystemEventHandler):
         if event.src_path.lower().endswith(SUPPORTED_EXTS):
             print(f"[FSWatcher] New file detected: {event.src_path}")
             asyncio.run_coroutine_threadsafe(self.queue.put(event.src_path), self.loop)
+            
+    def on_modified(self, event):
+        if event.is_directory:
+            return
+        if event.src_path.lower().endswith(SUPPORTED_EXTS):
+            print(f"[FSWatcher] File modified: {event.src_path}")
+            asyncio.run_coroutine_threadsafe(self.queue.put(event.src_path), self.loop)
 
 class FSWatcherConnector(Connector):
     def __init__(self, watch_dir: str):
@@ -54,14 +61,23 @@ class FSWatcherConnector(Connector):
                 if file.lower().endswith(SUPPORTED_EXTS):
                     file_path = os.path.join(root, file)
                     ko_id = f"ko_fs_{hashlib.md5(file_path.encode()).hexdigest()[:8]}"
-                    if self.db.get_value(f"processed_fs_{ko_id}"):
-                        continue
                         
                     try:
                         raw_payload = await asyncio.get_running_loop().run_in_executor(
                             self.thread_pool, self._extract_file, file_path)
+                            
+                        current_hash = raw_payload["content_hash"]
+                        if self.db.get_value(f"fs_hash_{ko_id}") == current_hash:
+                            continue
+                            
+                        existing_dup = self.db.get_value(f"fs_dup_{current_hash}")
+                        if existing_dup and existing_dup != ko_id:
+                            print(f"[FSWatcher] Duplicate detected! {file_path} is identical to {existing_dup}")
+                            
+                        self.db.set_value(f"fs_hash_{ko_id}", current_hash)
+                        self.db.set_value(f"fs_dup_{current_hash}", ko_id)
+                        
                         yield self.normalize(raw_payload, ko_id)
-                        self.db.set_value(f"processed_fs_{ko_id}", "1")
                     except Exception as e:
                         print(f"[FSWatcher] Error extracting existing file {file_path}: {e}")
                         
@@ -77,13 +93,22 @@ class FSWatcherConnector(Connector):
                 
                 try:
                     ko_id = f"ko_fs_{hashlib.md5(file_path.encode()).hexdigest()[:8]}"
-                    if self.db.get_value(f"processed_fs_{ko_id}"):
-                        continue
                         
                     raw_payload = await asyncio.get_running_loop().run_in_executor(
                             self.thread_pool, self._extract_file, file_path)
+                            
+                    current_hash = raw_payload["content_hash"]
+                    if self.db.get_value(f"fs_hash_{ko_id}") == current_hash:
+                        continue
+                        
+                    existing_dup = self.db.get_value(f"fs_dup_{current_hash}")
+                    if existing_dup and existing_dup != ko_id:
+                        print(f"[FSWatcher] Duplicate detected! {file_path} is identical to {existing_dup}")
+                        
+                    self.db.set_value(f"fs_hash_{ko_id}", current_hash)
+                    self.db.set_value(f"fs_dup_{current_hash}", ko_id)
+                    
                     yield self.normalize(raw_payload, ko_id)
-                    self.db.set_value(f"processed_fs_{ko_id}", "1")
                 except Exception as e:
                     print(f"[FSWatcher] Error extracting file {file_path}: {e}")
         finally:

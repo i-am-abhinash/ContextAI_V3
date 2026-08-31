@@ -145,7 +145,7 @@ class EmailConnector(Connector):
             return messages
             
         try:
-            results = self.service.users().messages().list(userId='me', q="in:inbox", maxResults=10).execute()
+            results = self.service.users().messages().list(userId='me', q="in:inbox is:unread", maxResults=10).execute()
             messages_list = results.get('messages', [])
             
             for msg_meta in messages_list:
@@ -156,7 +156,8 @@ class EmailConnector(Connector):
                     
                 txt = self.service.users().messages().get(userId='me', id=msg_id, format='full').execute()
                 
-                headers = txt['payload'].get('headers', [])
+                payload = txt.get('payload', {})
+                headers = payload.get('headers', [])
                 subject = next((h['value'] for h in headers if h['name'] == 'Subject'), 'No Subject')
                 sender = next((h['value'] for h in headers if h['name'] == 'From'), 'Unknown Sender')
                 snippet = txt.get('snippet', '')
