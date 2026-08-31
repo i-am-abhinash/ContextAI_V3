@@ -72,6 +72,53 @@ class RelationshipEngine:
                     score = min(1.0, opp.get("importance", 5) / 10.0)
                     self.kuzu.conn.execute(upd_query, {"ko_id": ko_id, "meta": json.dumps(meta), "score": score})
 
+        # 1.9 Email Trust Analysis
+        if event.payload.get("type", "Unknown") == "Email":
+            import json
+            import re
+            
+            query = "MATCH (k:KnowledgeObject {id: $ko_id}) RETURN k.metadata"
+            res = self.kuzu.conn.execute(query, {"ko_id": ko_id})
+            if res.has_next():
+                meta_str = res.get_next()[0]
+                try:
+                    meta = json.loads(meta_str)
+                except:
+                    meta = {}
+                
+                sender_raw = meta.get("from", "")
+                if sender_raw:
+                    email_match = re.search(r'<([^>]+)>', sender_raw)
+                    sender_email = email_match.group(1).lower() if email_match else sender_raw.lower()
+                    
+                    sender_safe = sender_email.replace('"', '').replace("'", "")
+                    if sender_safe:
+                        history_query = f"""
+                        MATCH (k:KnowledgeObject)
+                        WHERE k.type = 'Email' AND k.id <> $ko_id AND lower(k.metadata) CONTAINS '{sender_safe}'
+                        RETURN count(k)
+                        """
+                        hist_res = self.kuzu.conn.execute(history_query, {"ko_id": ko_id})
+                        past_count = hist_res.get_next()[0] if hist_res.has_next() else 0
+                        
+                        is_new_sender = (past_count == 0)
+                        
+                        content_lower = content.lower()
+                        urgent_kws = ["urgent", "action required", "immediate", "deadline", "asap"]
+                        finance_kws = ["invoice", "wire transfer", "password", "crypto", "bank account", "payment"]
+                        
+                        has_urgency = any(kw in content_lower for kw in urgent_kws)
+                        has_finance = any(kw in content_lower for kw in finance_kws)
+                        link_count = content_lower.count("http://") + content_lower.count("https://")
+                        
+                        is_suspicious = is_new_sender and (has_urgency or has_finance or link_count > 2)
+                        
+                        if is_suspicious:
+                            print(f"[TrustAnalysis] ⚠️ Suspicious Email flagged from: {sender_raw}")
+                            meta["trust_warning"] = "⚠️ Suspicious Email: New sender + unusual request."
+                            upd_query = "MATCH (k:KnowledgeObject {id: $ko_id}) SET k.metadata = $meta"
+                            self.kuzu.conn.execute(upd_query, {"ko_id": ko_id, "meta": json.dumps(meta)})
+
         # 2. Vector Search for Semantic Similarity
         similar_kos = self.lance.search(vector, limit=3)
         
