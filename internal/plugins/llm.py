@@ -85,3 +85,38 @@ Would you like me to draft a summary report on the potential market impact of th
             # simulate variable typing speed (5-30ms per token)
             await asyncio.sleep(0.02)
             yield chunk
+
+    async def generate_json(self, prompt: str, model: str = "llama3") -> dict:
+        """
+        Requests structured JSON from the LLM.
+        """
+        import os
+        import json
+        is_ollama_available = await self._check_ollama()
+        
+        if not is_ollama_available:
+            if os.environ.get("CONTEXTAI_MOCK_LLM") == "1":
+                return {"is_opportunity": True, "type": "Mock Opportunity", "company": "Mock Inc", "importance": 8}
+            else:
+                return {}
+                
+        try:
+            async with aiohttp.ClientSession() as session:
+                payload = {
+                    "model": model,
+                    "prompt": prompt,
+                    "stream": False,
+                    "format": "json"
+                }
+                async with session.post(f"{self.host}/api/generate", json=payload) as resp:
+                    if resp.status == 200:
+                        data = await resp.json()
+                        response_text = data.get("response", "{}")
+                        try:
+                            return json.loads(response_text)
+                        except:
+                            return {}
+        except Exception as e:
+            print(f"[LocalLLMConnector] JSON Error: {e}")
+            
+        return {}

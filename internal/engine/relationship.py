@@ -50,6 +50,28 @@ class RelationshipEngine:
                 safe_name = ent["name"].encode('cp1252', 'replace').decode('cp1252') if isinstance(ent, dict) else str(ent)
                 print(f"[RelationshipEngine] Failed to link entity {safe_name}: {e}")
         
+        # 1.8 Opportunity Detection for Emails
+        if event.payload.get("type", "Unknown") == "Email":
+            opp = await self.ai.extract_opportunity(content)
+            if opp:
+                import json
+                query = "MATCH (k:KnowledgeObject {id: $ko_id}) RETURN k.metadata"
+                res = self.kuzu.conn.execute(query, {"ko_id": ko_id})
+                if res.has_next():
+                    meta_str = res.get_next()[0]
+                    try:
+                        meta = json.loads(meta_str)
+                    except:
+                        meta = {}
+                    meta["opportunity"] = opp
+                    
+                    upd_query = """
+                    MATCH (k:KnowledgeObject {id: $ko_id})
+                    SET k.metadata = $meta, k.importance_score = $score
+                    """
+                    score = min(1.0, opp.get("importance", 5) / 10.0)
+                    self.kuzu.conn.execute(upd_query, {"ko_id": ko_id, "meta": json.dumps(meta), "score": score})
+
         # 2. Vector Search for Semantic Similarity
         similar_kos = self.lance.search(vector, limit=3)
         

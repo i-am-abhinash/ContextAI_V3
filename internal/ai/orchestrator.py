@@ -47,3 +47,39 @@ class AIOrchestrator:
         # Encode returns a numpy array, we convert to python list
         embedding = await loop.run_in_executor(None, self.encoder.encode, text[:2000])
         return embedding.tolist()
+
+    async def extract_opportunity(self, text: str) -> dict:
+        """
+        Detects if the text contains a structured opportunity.
+        """
+        text_lower = text.lower()
+        keywords = ["internship", "interview", "offer", "deadline", "opportunity", "application", "contract", "meeting", "invoice", "job"]
+        
+        if not any(kw in text_lower for kw in keywords):
+            return None
+            
+        print("[AIOrchestrator] Fast filter passed. Extracting opportunity via LLM...")
+        
+        prompt = f"""
+        Analyze the following text and determine if it represents a professional opportunity (like a job, internship, meeting, or contract).
+        If it does, extract the details into a JSON object with this exact schema:
+        {{
+            "is_opportunity": true,
+            "type": "string (e.g. Internship, Job Offer, Meeting)",
+            "company": "string (the organization involved)",
+            "importance": int (1-10)
+        }}
+        If it does not, return {{"is_opportunity": false}}.
+        
+        Text:
+        {text[:2000]}
+        """
+        
+        from internal.plugins.llm import LocalLLMConnector
+        llm = LocalLLMConnector()
+        
+        result = await llm.generate_json(prompt)
+        if result and result.get("is_opportunity"):
+            print(f"[AIOrchestrator] Opportunity extracted: {result}")
+            return result
+        return None
