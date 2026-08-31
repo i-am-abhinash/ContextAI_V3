@@ -14,76 +14,110 @@ class ContextEvolutionEngine:
         self.bus.subscribe("RelationshipInferred", self.on_relationship_inferred)
 
     async def on_relationship_inferred(self, event: DomainEvent):
-        source_ko = event.payload["source_ko"]
-        related_kos = event.payload["related_kos"]
+        source_ko = event.payload.get("source_ko")
+        related_kos = event.payload.get("related_kos", [])
+        entities = event.payload.get("entities", [])
         
-        print(f"[ContextEvolution] Analyzing graph density for {source_ko} and {related_kos}...")
+        print(f"[ContextEvolution] Evaluating context evolution for {source_ko}...")
         
-        cluster_kos = [source_ko] + related_kos
+        entity_names = [e["name"] for e in entities] if entities else []
+        candidates = {} # ctx_id -> {"name": ..., "semantic": 0, "entity": 0, "score": 0.0}
         
-        # 1. Query Kuzu for shared entities
-        query = """
-        MATCH (k:KnowledgeObject)-[:REFERENCES]->(e:Entity)
-        WHERE k.id IN $ko_list
-        RETURN e.name, e.label, count(k) AS freq
-        """
-        results = self.kuzu.conn.execute(query, {"ko_list": cluster_kos})
-        
-        best_entity = None
-        best_score = -1
-        best_freq = -1
-        
-        while results.has_next():
-            row = results.get_next()
-            e_name, e_label, freq = row[0], row[1], row[2]
-            
-            # Multipliers based on label priority
-            multiplier = 0.5
-            if e_label in ["ORG", "PRODUCT", "EVENT"]:
-                multiplier = 2.0
-            elif e_label in ["GPE", "LOC"]:
-                multiplier = 1.0
+        # 1. Semantic Candidates
+        if related_kos:
+            q_sem = """
+            MATCH (k:KnowledgeObject)-[:BELONGS_TO]->(c:Context)
+            WHERE k.id IN $related_kos AND c.id STARTS WITH 'ctx_' AND NOT c.id STARTS WITH 'ctx_manual_'
+            RETURN c.id, c.name, count(k) AS overlap
+            """
+            res_sem = self.kuzu.conn.execute(q_sem, {"related_kos": related_kos})
+            while res_sem.has_next():
+                row = res_sem.get_next()
+                ctx_id, ctx_name, overlap = row[0], row[1], row[2]
+                candidates[ctx_id] = {"name": ctx_name, "semantic": overlap, "entity": 0, "score": 0.0}
                 
-            score = freq * multiplier
+        # 2. Entity Candidates
+        if entity_names:
+            q_ent = """
+            MATCH (c:Context)<-[:BELONGS_TO]-(k:KnowledgeObject)-[:REFERENCES]->(e:Entity)
+            WHERE e.name IN $entity_names AND c.id STARTS WITH 'ctx_' AND NOT c.id STARTS WITH 'ctx_manual_'
+            RETURN c.id, c.name, count(DISTINCT e.name) AS overlap
+            """
+            res_ent = self.kuzu.conn.execute(q_ent, {"entity_names": entity_names})
+            while res_ent.has_next():
+                row = res_ent.get_next()
+                ctx_id, ctx_name, overlap = row[0], row[1], row[2]
+                if ctx_id not in candidates:
+                    candidates[ctx_id] = {"name": ctx_name, "semantic": 0, "entity": 0, "score": 0.0}
+                candidates[ctx_id]["entity"] = overlap
+                
+        # 3. Calculate Confidence Score
+        best_candidate = None
+        best_score = 0.0
+        
+        for ctx_id, data in candidates.items():
+            score = (data["semantic"] * 30.0) + (data["entity"] * 15.0)
+            score = min(99.0, score)
+            data["score"] = score
             
-            # Tie-break by raw frequency
-            if score > best_score or (score == best_score and freq > best_freq):
+            if score > best_score:
                 best_score = score
-                best_freq = freq
-                best_entity = {"name": e_name, "label": e_label}
+                best_candidate = ctx_id
                 
-        if not best_entity:
-            print(f"[ContextEvolution] No shared entities found for cluster {cluster_kos}. Skipping workspace creation.")
-            return
-            
-        # 2. Check if we should skip due to weak entity (only 1 occurrence and generic)
-        if best_entity["label"] not in ["ORG", "PRODUCT", "EVENT", "GPE", "LOC"] and best_freq < 2:
-            print(f"[ContextEvolution] Top entity '{best_entity['name']}' is too weak ({best_entity['label']}) and infrequent ({best_freq}). Skipping workspace creation.")
-            return
-            
-        primary_entity_name = best_entity["name"]
-        new_context_name = f"{primary_entity_name} Workspace"
-        
-        # 3. Check if any KOs in this cluster already belong to an auto-generated Context
-        ctx_query = """
-        MATCH (k:KnowledgeObject)-[:BELONGS_TO]->(c:Context)
-        WHERE k.id IN $ko_list AND c.id STARTS WITH 'ctx_' AND NOT c.id STARTS WITH 'ctx_manual_'
-        RETURN c.id, count(k) AS overlap
-        ORDER BY overlap DESC LIMIT 1
-        """
-        ctx_res = self.kuzu.conn.execute(ctx_query, {"ko_list": cluster_kos})
-        
         target_context_id = None
-        if ctx_res.has_next():
-            target_context_id = ctx_res.get_next()[0]
+        
+        if best_candidate and best_score >= 60.0:
+            target_context_id = best_candidate
+            print(f"[ContextEvolution] Match found: '{candidates[target_context_id]['name']}' — {best_score}% confidence.")
+        else:
+            print(f"[ContextEvolution] No strong match (highest {best_score}%). Attempting to create new context...")
             
-        if not target_context_id:
-            # Create a brand new context
+            # 4. Fallback Creation
+            cluster_kos = [source_ko] + related_kos
+            query = """
+            MATCH (k:KnowledgeObject)-[:REFERENCES]->(e:Entity)
+            WHERE k.id IN $ko_list
+            RETURN e.name, e.label, count(k) AS freq
+            """
+            results = self.kuzu.conn.execute(query, {"ko_list": cluster_kos})
+            
+            best_entity = None
+            best_ent_score = -1
+            best_freq = -1
+            
+            while results.has_next():
+                row = results.get_next()
+                e_name, e_label, freq = row[0], row[1], row[2]
+                
+                multiplier = 0.5
+                if e_label in ["ORG", "PRODUCT", "EVENT"]:
+                    multiplier = 2.0
+                elif e_label in ["GPE", "LOC"]:
+                    multiplier = 1.0
+                    
+                ent_score = freq * multiplier
+                
+                if ent_score > best_ent_score or (ent_score == best_ent_score and freq > best_freq):
+                    best_ent_score = ent_score
+                    best_freq = freq
+                    best_entity = {"name": e_name, "label": e_label}
+                    
+            if not best_entity:
+                print(f"[ContextEvolution] No shared entities found for cluster. Aborting workspace creation.")
+                return
+                
+            if best_entity["label"] not in ["ORG", "PRODUCT", "EVENT", "GPE", "LOC"] and best_freq < 2:
+                print(f"[ContextEvolution] Top entity '{best_entity['name']}' is too weak ({best_entity['label']}, freq {best_freq}). Aborting workspace creation.")
+                return
+                
+            primary_entity_name = best_entity["name"]
+            new_context_name = f"{primary_entity_name} Workspace"
             ent_safe = ''.join(e for e in primary_entity_name if e.isalnum()).lower()
             target_context_id = f"ctx_{ent_safe}"
             
             existing_ctx = self.sqlite.get_context(target_context_id)
             if not existing_ctx:
+                from internal.domain.context import Context, ContextState
                 ctx = Context(
                     id=target_context_id,
                     name=new_context_name,
@@ -92,29 +126,28 @@ class ContextEvolutionEngine:
                 print(f"[ContextEvolution] Spawning new Context: {target_context_id} ('{new_context_name}')")
                 self.sqlite.save_context(ctx.model_dump())
                 self.kuzu.save_context_node(ctx.id, ctx.name, ctx.state.value)
-        else:
-            # Rename existing context if needed
-            print(f"[ContextEvolution] Reusing existing Context: {target_context_id}")
-            self.kuzu.conn.execute("MATCH (c:Context {id: $id}) SET c.name = $name", {"id": target_context_id, "name": new_context_name})
-            
-            existing = self.sqlite.get_context(target_context_id)
-            if existing and existing.get("name") != new_context_name:
-                print(f"[ContextEvolution] Renaming Context {target_context_id} to '{new_context_name}'")
-                existing["name"] = new_context_name
-                try:
-                    ctx = Context(
-                        id=existing["id"],
-                        name=existing["name"],
-                        state=ContextState(existing["state"]) if isinstance(existing["state"], str) else existing["state"]
-                    )
-                    self.sqlite.save_context(ctx.model_dump())
-                except:
-                    pass
+            else:
+                print(f"[ContextEvolution] Reusing/Renaming existing Context: {target_context_id}")
+                self.kuzu.conn.execute("MATCH (c:Context {id: $id}) SET c.name = $name", {"id": target_context_id, "name": new_context_name})
+                if existing_ctx.get("name") != new_context_name:
+                    existing_ctx["name"] = new_context_name
+                    try:
+                        from internal.domain.context import Context, ContextState
+                        ctx = Context(
+                            id=existing_ctx["id"],
+                            name=existing_ctx["name"],
+                            state=ContextState(existing_ctx["state"]) if isinstance(existing_ctx["state"], str) else existing_ctx["state"]
+                        )
+                        self.sqlite.save_context(ctx.model_dump())
+                    except:
+                        pass
         
         # Link the KOs to the target context
-        for ko in cluster_kos:
+        cluster_kos_to_link = [source_ko] + related_kos
+        for ko in cluster_kos_to_link:
             self.kuzu.link_ko_to_context(ko, target_context_id)
             
+        from internal.domain.context import ContextState
         await self.bus.publish(DomainEvent(
             name="ContextEvolved",
             payload={"context_id": target_context_id, "state": ContextState.CREATED.value}
