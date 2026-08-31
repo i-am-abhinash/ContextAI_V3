@@ -39,8 +39,11 @@ class HybridSearchEngine:
             ctx_q = "MATCH (k:KnowledgeObject {id: $id})-[:BELONGS_TO]->(c:Context) RETURN c.id AS cid, c.name AS cname"
             res = self.kuzu.conn.execute(ctx_q, {"id": ko_id})
             context_name = "Unknown Context"
+            context_id = None
             if res.has_next():
-                context_name = res.get_next()[1]
+                row = res.get_next()
+                context_id = row[0]
+                context_name = row[1]
                 
             priority = 0 if matched_via == "filename" else (1 if matched_via == "content" else 2)
                 
@@ -49,6 +52,7 @@ class HybridSearchEngine:
                 "type": "email" if ko_type == "email" else "file",
                 "title": title,
                 "date": date,
+                "context_id": context_id,
                 "context_name": context_name,
                 "snippet": text_snippet[:120].strip() + "..." if text_snippet and text_snippet.strip() else "",
                 "matched_via": matched_via,
@@ -107,11 +111,37 @@ class HybridSearchEngine:
                 row = meta_res.get_next()
                 append_result(ko_id, row[0], row[1], row[2], text, "semantic")
                 
-        # Sort explicitly by matched_via priority
-        final_results.sort(key=lambda x: x["priority"])
+        # Post-process: roll up results into Contexts
+        aggregated_results = []
+        context_map = {}
+        
+        for r in final_results:
+            cid = r.get("context_id")
+            if cid:
+                if cid not in context_map:
+                    count_q = "MATCH (k:KnowledgeObject)-[:BELONGS_TO]->(c:Context {id: $cid}) RETURN count(k)"
+                    count_res = self.kuzu.conn.execute(count_q, {"cid": cid})
+                    total_items = count_res.get_next()[0] if count_res.has_next() else 1
+                    
+                    context_map[cid] = {
+                        "id": cid,
+                        "type": "context",
+                        "title": r.get("context_name"),
+                        "date": "Workspace",
+                        "snippet": f"Unified Workspace containing {total_items} related items.",
+                        "matched_via": "Context Match",
+                        "priority": -1, # Contexts always show first
+                        "matched_items": []
+                    }
+                    aggregated_results.append(context_map[cid])
+                context_map[cid]["matched_items"].append(r["title"])
+            else:
+                aggregated_results.append(r)
+                
+        aggregated_results.sort(key=lambda x: x["priority"])
             
         return {
             "query": query,
             "expanded_intents": expanded_keywords,
-            "results": final_results
+            "results": aggregated_results
         }

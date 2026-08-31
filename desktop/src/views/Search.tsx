@@ -4,7 +4,7 @@ import { revealInFolder, openFile } from '../utils/shell';
 import type { ViewType } from '../App';
 
 interface SearchProps {
-  navigateTo: (view: ViewType, projectId?: number) => void;
+  navigateTo: (view: ViewType, projectId?: any) => void;
   query: string;
   setQuery: (q: string) => void;
 }
@@ -62,9 +62,9 @@ export default function Search({ navigateTo, query, setQuery }: SearchProps) {
           <div className="space-y-4">
             <h3 className="text-sm font-medium uppercase tracking-wide text-zinc-500 mb-4">{results.length} Results</h3>
             {results.map(result => (
-              <div key={result.id} className="bg-[#141416] rounded-2xl p-5 hover:bg-[#1C1C1F] transition-colors duration-200 flex items-start gap-4 cursor-pointer group">
+              <div key={result.id} onClick={() => result.type === 'context' && navigateTo('workspace', result.id)} className={`bg-[#141416] rounded-2xl p-5 hover:bg-[#1C1C1F] transition-colors duration-200 flex items-start gap-4 cursor-pointer group ${result.type === 'context' ? 'border border-indigo-500/30 bg-indigo-900/10 shadow-[0_0_15px_rgba(99,102,241,0.1)]' : ''}`}>
                 <div className="w-10 h-10 rounded-lg bg-[#1C1C1F] border border-zinc-800 flex items-center justify-center mt-1 shrink-0">
-                  {result.type === 'email' ? <Mail size={18} className="text-blue-400" /> : <File size={18} className="text-orange-400" />}
+                  {result.type === 'context' ? <FolderOpen size={18} className="text-indigo-400" /> : result.type === 'email' ? <Mail size={18} className="text-blue-400" /> : <File size={18} className="text-orange-400" />}
                 </div>
                 
                 <div className="flex-1">
