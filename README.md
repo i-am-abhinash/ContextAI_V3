@@ -1,56 +1,106 @@
+<div align="center">
+
 # 🧠 ContextAI
 
 ### Context-Aware Personal Knowledge & Intelligence Workspace
 
-A local-first AI system for connecting personal information, semantic search, knowledge graphs, and local language models.
+<p>
+A local-first AI system for connecting personal information, semantic search,
+knowledge graphs, and local language models.
+</p>
+
+<br>
+
+<a href="https://github.com/i-am-abhinash/ContextAI_V3">
+  <img src="https://img.shields.io/badge/GitHub-ContextAI-181717?style=for-the-badge&logo=github" alt="GitHub">
+</a>
+<a href="https://www.python.org/">
+  <img src="https://img.shields.io/badge/Python-3.x-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python">
+</a>
+<a href="https://react.dev/">
+  <img src="https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black" alt="React">
+</a>
+<a href="https://www.electronjs.org/">
+  <img src="https://img.shields.io/badge/Electron-Desktop-47848F?style=for-the-badge&logo=electron&logoColor=white" alt="Electron">
+</a>
+
+<br><br>
+
+<a href="https://ollama.com/">
+  <img src="https://img.shields.io/badge/LLM-Ollama-black?style=flat-square" alt="Ollama">
+</a>
+<a href="https://spacy.io/">
+  <img src="https://img.shields.io/badge/NLP-spaCy-09A3D5?style=flat-square" alt="spaCy">
+</a>
+<a href="https://www.sbert.net/">
+  <img src="https://img.shields.io/badge/Embeddings-Sentence%20Transformers-orange?style=flat-square" alt="Sentence Transformers">
+</a>
+<a href="https://github.com/lancedb/lancedb">
+  <img src="https://img.shields.io/badge/Vector%20DB-LanceDB-blue?style=flat-square" alt="LanceDB">
+</a>
+<a href="https://kuzudb.com/">
+  <img src="https://img.shields.io/badge/Graph%20DB-Kuzu-purple?style=flat-square" alt="Kuzu">
+</a>
+
+</div>
 
 ---
 
-## 📌 Overview
+## 🧠 What is ContextAI?
 
-**ContextAI** is an experimental context-aware AI workspace designed to bring information from different personal data sources into a unified searchable context.
+**ContextAI** is an experimental context-aware AI workspace designed to connect information from different personal data sources into a unified searchable context.
+
+Instead of treating every email, file, or piece of information as an isolated item, ContextAI explores how these sources can be connected through **semantic relationships, knowledge graphs, and local AI models**.
 
 The system combines:
 
-- Natural Language Processing
-- Semantic embeddings
-- Knowledge graphs
-- Hybrid search
-- Local Large Language Models
-- Email integration
-- File-system monitoring
-- Context aggregation
-
-The goal is to move beyond traditional keyword-based search toward **context-aware information retrieval**.
+- 🧠 Natural Language Processing
+- 🔎 Semantic and hybrid search
+- 🕸️ Knowledge graphs
+- 📚 Vector embeddings
+- 🤖 Local Large Language Models
+- 📧 Gmail integration
+- 📁 Filesystem monitoring
+- 🖥️ Desktop application interface
 
 ---
 
 ## 🎯 The Problem
 
-Traditional search systems mainly answer:
+Traditional search systems are generally designed around matching words.
 
-> Where is this word mentioned?
+For example:
 
-Context-aware retrieval aims to answer something closer to:
+> **"Where is this word mentioned?"**
 
-> What information is relevant to what I'm trying to understand?
+But personal information is often distributed across multiple sources.
 
-Information related to a single topic may exist across emails, files, documents, and previously discovered entities.
+A more useful question is:
 
-ContextAI explores how these disconnected pieces of information can be connected and retrieved as a unified context.
+> **"What information is relevant to what I'm trying to understand?"**
+
+ContextAI explores this problem by connecting information from emails, files, metadata, entities, and semantic relationships into a unified context layer.
 
 ---
 
 ## 💡 Core Capabilities
 
+<table>
+<tr>
+<td width="50%" valign="top">
+
 ### 🧠 Local AI Processing
 
-Uses local AI components for:
+ContextAI uses local AI components for:
 
 - Entity extraction
+- Natural language processing
 - Semantic embeddings
-- Text processing
 - Structured information extraction
+
+</td>
+
+<td width="50%" valign="top">
 
 ### 🔎 Hybrid Search
 
@@ -59,74 +109,105 @@ Combines multiple retrieval strategies:
 - Keyword matching
 - Metadata matching
 - Semantic vector search
-- Context-aware result aggregation
+- Context expansion
+- Result aggregation
+
+</td>
+</tr>
+
+<tr>
+<td width="50%" valign="top">
 
 ### 🕸️ Knowledge Graph
 
 Uses graph-based storage to represent relationships between knowledge objects and their surrounding context.
 
+</td>
+
+<td width="50%" valign="top">
+
 ### 🤖 Local LLM
 
 Integrates with **Ollama** to support local language-model processing and structured responses.
+
+</td>
+</tr>
+
+<tr>
+<td width="50%" valign="top">
 
 ### 📧 Gmail Integration
 
 Connects to Gmail through Google's API and processes authorized email information.
 
-### 📁 File Monitoring
+</td>
+
+<td width="50%" valign="top">
+
+### 📁 Filesystem Monitoring
 
 Includes filesystem monitoring components for detecting and processing local information sources.
+
+</td>
+</tr>
+</table>
 
 ---
 
 ## 🔬 AI Pipeline
 
+<div align="center">
+
 ```text
-Personal Information
-        |
-        +-------------------+
-        |                   |
-      Emails              Files
-        |                   |
-        +---------+---------+
-                  |
-                  v
-          Data Connectors
-                  |
-                  v
-          Knowledge Objects
-                  |
-        +---------+---------+
-        |                   |
-        v                   v
- Entity Extraction    Text Embeddings
-      spaCy           Sentence Transformers
-        |                   |
-        v                   v
- Knowledge Graph       Vector Store
-      Kuzu                LanceDB
-        |                   |
-        +---------+---------+
-                  |
-                  v
-             Hybrid Search
-                  |
-                  v
-          Context Aggregation
-                  |
-                  v
-              Local LLM
-               Ollama
-                  |
-                  v
-        Contextual Response
+                    PERSONAL INFORMATION
+                             |
+                +------------+------------+
+                |                         |
+              Emails                    Files
+                |                         |
+                +------------+------------+
+                             |
+                             v
+                    DATA CONNECTORS
+                             |
+                             v
+                    KNOWLEDGE OBJECTS
+                             |
+                 +-----------+-----------+
+                 |                       |
+                 v                       v
+          ENTITY EXTRACTION       TEXT EMBEDDINGS
+               spaCy             Sentence Transformers
+                 |                       |
+                 v                       v
+          KNOWLEDGE GRAPH          VECTOR STORE
+               Kuzu                   LanceDB
+                 |                       |
+                 +-----------+-----------+
+                             |
+                             v
+                       HYBRID SEARCH
+                             |
+                             v
+                   CONTEXT AGGREGATION
+                             |
+                             v
+                         LOCAL LLM
+                          Ollama
+                             |
+                             v
+                    CONTEXTUAL OUTPUT
 ```
+
+</div>
 
 ---
 
 ## 🔎 Hybrid Search
 
-The search architecture combines different retrieval approaches instead of depending on a single search method.
+ContextAI does not depend on a single retrieval method.
+
+A query can pass through several retrieval strategies before the results are combined.
 
 ```text
 User Query
@@ -155,15 +236,39 @@ This allows exact matches and semantically related information to contribute to 
 
 ## 🤖 AI Architecture
 
-The AI layer combines multiple components:
+The AI layer combines several specialized components.
 
-| Component | Purpose |
-| --- | --- |
-| spaCy | Entity extraction and NLP |
-| Sentence Transformers | Semantic embeddings |
-| Ollama | Local LLM processing |
-| PyTorch | Machine-learning infrastructure |
-| Transformers | NLP model ecosystem |
+<table>
+<tr>
+<th>Component</th>
+<th>Purpose</th>
+</tr>
+
+<tr>
+<td><b>spaCy</b></td>
+<td>Entity extraction and NLP</td>
+</tr>
+
+<tr>
+<td><b>Sentence Transformers</b></td>
+<td>Semantic embedding generation</td>
+</tr>
+
+<tr>
+<td><b>Ollama</b></td>
+<td>Local large language model processing</td>
+</tr>
+
+<tr>
+<td><b>PyTorch</b></td>
+<td>Machine-learning infrastructure</td>
+</tr>
+
+<tr>
+<td><b>Transformers</b></td>
+<td>NLP model ecosystem</td>
+</tr>
+</table>
 
 The embedding pipeline uses the `all-MiniLM-L6-v2` model.
 
@@ -173,14 +278,34 @@ The embedding pipeline uses the `all-MiniLM-L6-v2` model.
 
 Different storage systems are used for different types of information.
 
-| Storage | Purpose |
-| --- | --- |
-| Kuzu | Knowledge graph |
-| LanceDB | Vector and semantic search |
-| SQLite | Local application state |
-| JSON | Structured data |
+<table>
+<tr>
+<th>Storage</th>
+<th>Purpose</th>
+</tr>
 
-This separation allows graph relationships, vector similarity, and local application state to be handled independently.
+<tr>
+<td><b>Kuzu</b></td>
+<td>Knowledge graph relationships</td>
+</tr>
+
+<tr>
+<td><b>LanceDB</b></td>
+<td>Vector and semantic search</td>
+</tr>
+
+<tr>
+<td><b>SQLite</b></td>
+<td>Local application state</td>
+</tr>
+
+<tr>
+<td><b>JSON</b></td>
+<td>Structured data and intermediate information</td>
+</tr>
+</table>
+
+This separation allows graph relationships, vector similarity, and application state to be handled independently.
 
 ---
 
@@ -188,12 +313,18 @@ This separation allows graph relationships, vector similarity, and local applica
 
 ContextAI also contains a desktop interface built using:
 
-- Electron
-- React
-- TypeScript
-- Vite
-- Tailwind CSS
-- Lucide React
+<div align="center">
+
+| Technology | Role |
+|:---:|---|
+| ⚡ **Electron** | Desktop application runtime |
+| ⚛️ **React** | User interface |
+| 🔷 **TypeScript** | Application development |
+| ⚡ **Vite** | Frontend tooling |
+| 🎨 **Tailwind CSS** | Interface styling |
+| ✨ **Lucide React** | UI icons |
+
+</div>
 
 The desktop layer provides the user-facing interface for the underlying AI and data-processing components.
 
@@ -220,86 +351,101 @@ A filesystem watcher is included for monitoring local information sources and de
 
 ---
 
-## 🏗️ Architecture
+## 🏗️ System Architecture
+
+<div align="center">
 
 ```text
-+-----------------------+
-|     Data Sources      |
-|                       |
-| Gmail | Files | Data  |
-+-----------+-----------+
-            |
-            v
-+-----------------------+
-|      Connectors       |
-+-----------+-----------+
-            |
-            v
-+-----------------------+
-| Knowledge Processing  |
-|                       |
-| NLP | Embeddings      |
-| Entities | Metadata   |
-+-----------+-----------+
-            |
-       +----+----+
-       |         |
-       v         v
-+----------+ +----------+
-|  Kuzu    | | LanceDB  |
-|  Graph   | | Vectors  |
-+----------+ +----------+
-       |         |
-       +----+----+
-            |
-            v
-+-----------------------+
-|    Hybrid Search      |
-+-----------+-----------+
-            |
-            v
-+-----------------------+
-|   Context Aggregation |
-+-----------+-----------+
-            |
-            v
-+-----------------------+
-|     Ollama / LLM      |
-+-----------+-----------+
-            |
-            v
-+-----------------------+
-|   Contextual Output   |
-+-----------------------+
++-------------------------------------------------------+
+|                   DATA SOURCES                        |
+|                                                       |
+|        Gmail       Files       Other Data             |
++--------------------------+----------------------------+
+                           |
+                           v
++-------------------------------------------------------+
+|                    CONNECTORS                         |
+|                                                       |
+|       Gmail API       Filesystem       Data Sources   |
++--------------------------+----------------------------+
+                           |
+                           v
++-------------------------------------------------------+
+|                KNOWLEDGE PROCESSING                   |
+|                                                       |
+|     NLP      Entities      Metadata      Embeddings   |
++--------------------------+----------------------------+
+                           |
+              +------------+------------+
+              |                         |
+              v                         v
+       +-------------+           +-------------+
+       |    Kuzu     |           |   LanceDB   |
+       | Knowledge   |           |   Vectors   |
+       |   Graph     |           |             |
+       +-------------+           +-------------+
+              |                         |
+              +------------+------------+
+                           |
+                           v
++-------------------------------------------------------+
+|                    HYBRID SEARCH                      |
++--------------------------+----------------------------+
+                           |
+                           v
++-------------------------------------------------------+
+|                CONTEXT AGGREGATION                    |
++--------------------------+----------------------------+
+                           |
+                           v
++-------------------------------------------------------+
+|                    LOCAL LLM                          |
+|                      Ollama                           |
++--------------------------+----------------------------+
+                           |
+                           v
++-------------------------------------------------------+
+|                  CONTEXTUAL OUTPUT                    |
++-------------------------------------------------------+
 ```
+
+</div>
 
 ---
 
 ## 🛠️ Technology Stack
 
-### Artificial Intelligence
+<table>
+<tr>
+<td><b>Artificial Intelligence</b></td>
+<td>spaCy · Sentence Transformers · Transformers · PyTorch · Ollama</td>
+</tr>
 
-`spaCy` `Sentence Transformers` `Transformers` `PyTorch` `Ollama`
+<tr>
+<td><b>Search & Knowledge</b></td>
+<td>Kuzu · LanceDB · Semantic Search · Hybrid Search</td>
+</tr>
 
-### Search and Knowledge
+<tr>
+<td><b>Backend</b></td>
+<td>Python · FastAPI · AsyncIO</td>
+</tr>
 
-`Kuzu` `LanceDB` `Semantic Search` `Hybrid Search`
+<tr>
+<td><b>Desktop</b></td>
+<td>Electron · React · TypeScript · Vite · Tailwind CSS</td>
+</tr>
 
-### Backend
+<tr>
+<td><b>Storage</b></td>
+<td>SQLite · PyArrow · JSON</td>
+</tr>
 
-`Python` `FastAPI` `AsyncIO`
-
-### Desktop
-
-`Electron` `React` `TypeScript` `Vite` `Tailwind CSS`
-
-### Storage
-
-`SQLite` `PyArrow` `JSON`
-
-### Integrations
-
-`Gmail API` `Google OAuth` `Filesystem Watcher`
+<tr>
+<td><b>Integrations</b></td>
+<td>Gmail API · Google OAuth · Filesystem Watcher</td>
+</tr>
+</table>
 
 ---
 
@@ -341,7 +487,9 @@ ContextAI uses environment-based configuration for external credentials.
 
 Create your local environment configuration using:
 
-`.env.template`
+```text
+.env.template
+```
 
 Example:
 
@@ -354,47 +502,45 @@ IMAP_PASS=your_app_password
 
 For Gmail API functionality, valid Google OAuth credentials are required.
 
-> **Never commit real credentials, passwords, OAuth tokens, API keys, or other secrets to the repository.**
+> ⚠️ **Never commit real credentials, passwords, OAuth tokens, API keys, or other secrets to the repository.**
 
 ---
 
 ## 🚀 Development
 
-### Python Setup
+### 1. Clone the repository
 
-Install the Python dependencies:
+```bash
+git clone https://github.com/i-am-abhinash/ContextAI_V3.git
+cd ContextAI_V3
+```
+
+### 2. Install Python dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-### Desktop Setup
-
-Move into the desktop application:
+### 3. Install desktop dependencies
 
 ```bash
 cd desktop
-```
-
-Install dependencies:
-
-```bash
 npm install
 ```
 
-Run the development environment:
+### 4. Run the development environment
 
 ```bash
 npm run dev
 ```
 
-For Electron development:
+### 5. Run Electron development
 
 ```bash
 npm run electron:dev
 ```
 
-Build the desktop application:
+### 6. Build the desktop application
 
 ```bash
 npm run build
@@ -402,11 +548,29 @@ npm run build
 
 ---
 
+## 🔐 Security
+
+If connecting ContextAI to real personal or institutional data:
+
+- Never commit passwords or API keys.
+- Use environment variables for credentials.
+- Keep OAuth tokens outside version control.
+- Use test or synthetic data when sharing the project publicly.
+- Review generated database and cache files before committing them.
+
+---
+
 ## 🧪 Development Status
+
+<div align="center">
+
+### 🚧 Active Development
+
+</div>
 
 ContextAI is an **active experimental project** exploring context-aware information retrieval and local AI systems.
 
-The repository currently contains components for:
+The repository contains components for:
 
 - Local NLP
 - Semantic embeddings
@@ -440,16 +604,34 @@ Potential future improvements include:
 
 ## 👨‍💻 Author
 
+<div align="center">
+
 ### Gowri Abhinash
 
-AI/ML Engineering Student & Software Developer
+**AI/ML Engineering Student & Software Developer**
 
-[GitHub](https://github.com/i-am-abhinash)
+<br>
 
-[LinkedIn](https://www.linkedin.com/in/gowri-abhinash-modugumudi-a7a1aa2b)
+<a href="https://github.com/i-am-abhinash">
+  <img src="https://img.shields.io/badge/GitHub-i--am--abhinash-181717?style=for-the-badge&logo=github" alt="GitHub">
+</a>
+
+<a href="https://www.linkedin.com/in/gowri-abhinash-modugumudi-a7a1aa2b">
+  <img src="https://img.shields.io/badge/LinkedIn-Gowri%20Abhinash-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white" alt="LinkedIn">
+</a>
+
+</div>
 
 ---
 
+<div align="center">
+
 ### 🧠 Building toward more context-aware AI systems.
 
-⭐ Explore the repository to see how the individual components work together.
+**Explore the repository to see how local AI, semantic search, and knowledge graphs work together.**
+
+<br>
+
+⭐ **If you find ContextAI interesting, consider giving the repository a star.**
+
+</div>
