@@ -1,21 +1,8 @@
-<div align="center">
-
 # 🧠 ContextAI
 
 ### Context-Aware Personal Knowledge & Intelligence Workspace
 
-**A local-first AI system that connects emails, files, semantic search, knowledge graphs, and local language models into a unified context layer.**
-
-<br>
-
-![Python](https://img.shields.io/badge/Python-3.x-3776AB?style=flat-square&logo=python&logoColor=white)
-![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black)
-![Electron](https://img.shields.io/badge/Electron-Desktop-47848F?style=flat-square&logo=electron&logoColor=white)
-![Ollama](https://img.shields.io/badge/LLM-Ollama-black?style=flat-square)
-![spaCy](https://img.shields.io/badge/NLP-spaCy-09A3D5?style=flat-square)
-![Sentence Transformers](https://img.shields.io/badge/Embeddings-SentenceTransformers-orange?style=flat-square)
-
-</div>
+A local-first AI system for connecting personal information, semantic search, knowledge graphs, and local language models.
 
 ---
 
@@ -23,151 +10,446 @@
 
 **ContextAI** is an experimental context-aware AI workspace designed to bring information from different personal data sources into a unified searchable context.
 
-Instead of treating every email or document as an isolated piece of information, the system combines:
+The system combines:
 
-- Natural-language processing
+- Natural Language Processing
 - Semantic embeddings
-- Knowledge-graph relationships
+- Knowledge graphs
 - Hybrid search
-- Local language models
+- Local Large Language Models
 - Email integration
 - File-system monitoring
 - Context aggregation
 
-The goal is to make information retrieval more **context-aware rather than purely keyword-based**.
+The goal is to move beyond traditional keyword-based search toward **context-aware information retrieval**.
 
 ---
 
 ## 🎯 The Problem
 
-Traditional search systems often answer:
+Traditional search systems mainly answer:
 
-> **"Where is this word mentioned?"**
+> Where is this word mentioned?
 
 Context-aware retrieval aims to answer something closer to:
 
-> **"What information is relevant to what I'm trying to understand?"**
+> What information is relevant to what I'm trying to understand?
 
-For example, information related to an internship could exist across:
+Information related to a single topic may exist across emails, files, documents, and previously discovered entities.
 
-- Emails
-- Documents
-- Files
-- Previous related information
-- Connected entities
-
-ContextAI attempts to connect these pieces and surface them together.
+ContextAI explores how these disconnected pieces of information can be connected and retrieved as a unified context.
 
 ---
 
-## 🧩 Core Capabilities
-
-<table>
-<tr>
-<td width="50%" valign="top">
+## 💡 Core Capabilities
 
 ### 🧠 Local AI Processing
 
-Uses local NLP and embedding models for:
+Uses local AI components for:
 
 - Entity extraction
 - Semantic embeddings
-- Text understanding
-- Structured opportunity extraction
-
-</td>
-
-<td width="50%" valign="top">
+- Text processing
+- Structured information extraction
 
 ### 🔎 Hybrid Search
 
 Combines multiple retrieval strategies:
 
-- Filename matching
+- Keyword matching
 - Metadata matching
 - Semantic vector search
 - Context-aware result aggregation
 
-</td>
-</tr>
-
-<tr>
-<td width="50%" valign="top">
-
 ### 🕸️ Knowledge Graph
 
-Uses graph-based relationships to connect knowledge objects with their surrounding contexts.
-
-</td>
-
-<td width="50%" valign="top">
+Uses graph-based storage to represent relationships between knowledge objects and their surrounding context.
 
 ### 🤖 Local LLM
 
-Integrates with **Ollama** for local language-model generation and structured JSON responses.
-
-</td>
-</tr>
-
-<tr>
-<td width="50%" valign="top">
+Integrates with **Ollama** to support local language-model processing and structured responses.
 
 ### 📧 Gmail Integration
 
-Connects to Gmail through Google's API and monitors unread messages for processing.
-
-</td>
-
-<td width="50%" valign="top">
+Connects to Gmail through Google's API and processes authorized email information.
 
 ### 📁 File Monitoring
 
-Includes filesystem watcher components for detecting and processing local information sources.
-
-</td>
-</tr>
-</table>
+Includes filesystem monitoring components for detecting and processing local information sources.
 
 ---
 
 ## 🔬 AI Pipeline
 
-The current architecture combines several AI components rather than relying on a single model.
+```text
+Personal Information
+        |
+        +-------------------+
+        |                   |
+      Emails              Files
+        |                   |
+        +---------+---------+
+                  |
+                  v
+          Data Connectors
+                  |
+                  v
+          Knowledge Objects
+                  |
+        +---------+---------+
+        |                   |
+        v                   v
+ Entity Extraction    Text Embeddings
+      spaCy           Sentence Transformers
+        |                   |
+        v                   v
+ Knowledge Graph       Vector Store
+      Kuzu                LanceDB
+        |                   |
+        +---------+---------+
+                  |
+                  v
+             Hybrid Search
+                  |
+                  v
+          Context Aggregation
+                  |
+                  v
+              Local LLM
+               Ollama
+                  |
+                  v
+        Contextual Response
+```
+
+---
+
+## 🔎 Hybrid Search
+
+The search architecture combines different retrieval approaches instead of depending on a single search method.
 
 ```text
-             Personal Information
-                      │
-          ┌───────────┴───────────┐
-          │                       │
-       Emails                   Files
-          │                       │
-          └───────────┬───────────┘
-                      ▼
-              Data Connectors
-                      │
-                      ▼
-             Knowledge Objects
-                      │
-          ┌───────────┴───────────┐
-          │                       │
-          ▼                       ▼
-    Entity Extraction       Text Embeddings
-        spaCy               SentenceTransformers
-          │                       │
-          ▼                       ▼
-     Knowledge Graph          Vector Store
-        Kuzu                  LanceDB
-          │                       │
-          └───────────┬───────────┘
-                      ▼
-                Hybrid Search
-                      │
-                      ▼
-              Context Aggregation
-                      │
-                      ▼
-                 Local LLM
-                  Ollama
-                      │
-                      ▼
-              Contextual Response
+User Query
+    |
+    +-- Keyword Search
+    |
+    +-- Metadata Search
+    |
+    +-- Semantic Search
+    |
+    +-- Context Expansion
+    |
+    v
+Result Aggregation
+    |
+    v
+Context Grouping
+    |
+    v
+Ranked Results
+```
+
+This allows exact matches and semantically related information to contribute to the same search experience.
+
+---
+
+## 🤖 AI Architecture
+
+The AI layer combines multiple components:
+
+| Component | Purpose |
+| --- | --- |
+| spaCy | Entity extraction and NLP |
+| Sentence Transformers | Semantic embeddings |
+| Ollama | Local LLM processing |
+| PyTorch | Machine-learning infrastructure |
+| Transformers | NLP model ecosystem |
+
+The embedding pipeline uses the `all-MiniLM-L6-v2` model.
+
+---
+
+## 🗄️ Storage Architecture
+
+Different storage systems are used for different types of information.
+
+| Storage | Purpose |
+| --- | --- |
+| Kuzu | Knowledge graph |
+| LanceDB | Vector and semantic search |
+| SQLite | Local application state |
+| JSON | Structured data |
+
+This separation allows graph relationships, vector similarity, and local application state to be handled independently.
+
+---
+
+## 🖥️ Desktop Application
+
+ContextAI also contains a desktop interface built using:
+
+- Electron
+- React
+- TypeScript
+- Vite
+- Tailwind CSS
+- Lucide React
+
+The desktop layer provides the user-facing interface for the underlying AI and data-processing components.
+
+---
+
+## 📧 Data Connectors
+
+### Gmail
+
+The Gmail connector uses Google's OAuth flow and Gmail API.
+
+It can:
+
+- Authenticate with Google
+- Monitor unread messages
+- Extract email metadata
+- Calculate an initial importance score
+- Normalize email information
+- Store local processing state
+
+### Filesystem
+
+A filesystem watcher is included for monitoring local information sources and detecting changes that can be processed by the system.
+
+---
+
+## 🏗️ Architecture
+
+```text
++-----------------------+
+|     Data Sources      |
+|                       |
+| Gmail | Files | Data  |
++-----------+-----------+
+            |
+            v
++-----------------------+
+|      Connectors       |
++-----------+-----------+
+            |
+            v
++-----------------------+
+| Knowledge Processing  |
+|                       |
+| NLP | Embeddings      |
+| Entities | Metadata   |
++-----------+-----------+
+            |
+       +----+----+
+       |         |
+       v         v
++----------+ +----------+
+|  Kuzu    | | LanceDB  |
+|  Graph   | | Vectors  |
++----------+ +----------+
+       |         |
+       +----+----+
+            |
+            v
++-----------------------+
+|    Hybrid Search      |
++-----------+-----------+
+            |
+            v
++-----------------------+
+|   Context Aggregation |
++-----------+-----------+
+            |
+            v
++-----------------------+
+|     Ollama / LLM      |
++-----------+-----------+
+            |
+            v
++-----------------------+
+|   Contextual Output   |
++-----------------------+
+```
+
+---
+
+## 🛠️ Technology Stack
+
+### Artificial Intelligence
+
+`spaCy` `Sentence Transformers` `Transformers` `PyTorch` `Ollama`
+
+### Search and Knowledge
+
+`Kuzu` `LanceDB` `Semantic Search` `Hybrid Search`
+
+### Backend
+
+`Python` `FastAPI` `AsyncIO`
+
+### Desktop
+
+`Electron` `React` `TypeScript` `Vite` `Tailwind CSS`
+
+### Storage
+
+`SQLite` `PyArrow` `JSON`
+
+### Integrations
+
+`Gmail API` `Google OAuth` `Filesystem Watcher`
+
+---
+
+## 📂 Project Structure
+
+```text
+ContextAI_V3/
+|
++-- cmd/
+|
++-- desktop/
+|   +-- src/
+|   +-- public/
+|   +-- main.cjs
+|   +-- package.json
+|   +-- vite.config.ts
+|   +-- tsconfig.json
+|
++-- internal/
+|   +-- ai/
+|   +-- domain/
+|   +-- engine/
+|   +-- plugins/
+|   +-- search/
+|   +-- storage/
+|
++-- pkg/
+|
++-- requirements.txt
++-- .env.template
++-- README.md
+```
+
+---
+
+## ⚙️ Configuration
+
+ContextAI uses environment-based configuration for external credentials.
+
+Create your local environment configuration using:
+
+`.env.template`
+
+Example:
+
+```env
+IMAP_HOST=imap.gmail.com
+IMAP_PORT=993
+IMAP_USER=your_email@gmail.com
+IMAP_PASS=your_app_password
+```
+
+For Gmail API functionality, valid Google OAuth credentials are required.
+
+> **Never commit real credentials, passwords, OAuth tokens, API keys, or other secrets to the repository.**
+
+---
+
+## 🚀 Development
+
+### Python Setup
+
+Install the Python dependencies:
+
+```bash
+pip install -r requirements.txt
+```
+
+### Desktop Setup
+
+Move into the desktop application:
+
+```bash
+cd desktop
+```
+
+Install dependencies:
+
+```bash
+npm install
+```
+
+Run the development environment:
+
+```bash
+npm run dev
+```
+
+For Electron development:
+
+```bash
+npm run electron:dev
+```
+
+Build the desktop application:
+
+```bash
+npm run build
+```
+
+---
+
+## 🧪 Development Status
+
+ContextAI is an **active experimental project** exploring context-aware information retrieval and local AI systems.
+
+The repository currently contains components for:
+
+- Local NLP
+- Semantic embeddings
+- Hybrid retrieval
+- Knowledge graphs
+- Vector storage
+- Gmail integration
+- Filesystem monitoring
+- Local LLM integration
+- Electron and React desktop development
+
+Some components are still under active development and experimentation.
+
+---
+
+## 🔮 Future Direction
+
+Potential future improvements include:
+
+- More advanced context ranking
+- Improved intent and ontology expansion
+- Additional data connectors
+- Graph-based reasoning
+- Better context explainability
+- Background synchronization
+- Improved local-model management
+- Production-grade packaging
+- Deployment and monitoring
+
+---
+
+## 👨‍💻 Author
+
+### Gowri Abhinash
+
+AI/ML Engineering Student & Software Developer
+
+[GitHub](https://github.com/i-am-abhinash)
+
+[LinkedIn](https://www.linkedin.com/in/gowri-abhinash-modugumudi-a7a1aa2b)
+
+---
+
+### 🧠 Building toward more context-aware AI systems.
+
+⭐ Explore the repository to see how the individual components work together.
