@@ -1,6 +1,15 @@
+# ContextAI
+
+<p align="center">
+  <img src="./docs/readme-hero.svg" width="100%" alt="ContextAI — Context-aware personal knowledge workspace" />
+</p>
+
+<p align="center">
+  <a href="#what-is-contextai">What is ContextAI?</a> &nbsp;·&nbsp; <a href="#core-capabilities">Core Capabilities</a> &nbsp;·&nbsp; <a href="#ai-architecture">AI Architecture</a> &nbsp;·&nbsp; <a href="#storage-architecture">Storage Architecture</a> &nbsp;·&nbsp; <a href="#system-architecture">System Architecture</a> &nbsp;·&nbsp; <a href="#technology-stack">Technology Stack</a>
+</p>
+
 <div align="center">
 
-# ContextAI
 
 ### Context-Aware Personal Knowledge & Intelligence Workspace
 
