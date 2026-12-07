@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🧠 ContextAI
+# ContextAI
 
 ### Context-Aware Personal Knowledge & Intelligence Workspace
 
@@ -46,7 +46,28 @@ knowledge graphs, and local language models.
 
 ---
 
-## 🧠 What is ContextAI?
+## Contents
+
+- [What is ContextAI?](#what-is-contextai)
+- [The Problem](#the-problem)
+- [Core Capabilities](#core-capabilities)
+- [AI Pipeline](#ai-pipeline)
+- [Hybrid Search](#hybrid-search)
+- [AI Architecture](#ai-architecture)
+- [Storage Architecture](#storage-architecture)
+- [Desktop Application](#desktop-application)
+- [Data Connectors](#data-connectors)
+- [System Architecture](#system-architecture)
+- [Technology Stack](#technology-stack)
+- [Project Structure](#project-structure)
+- [Configuration](#configuration)
+- [Development](#development)
+- [Security](#security)
+- [Development Status](#development-status)
+- [Future Direction](#future-direction)
+- [Author](#author)
+
+## What is ContextAI?
 
 **ContextAI** is an experimental context-aware AI workspace designed to connect information from different personal data sources into a unified searchable context.
 
@@ -65,7 +86,7 @@ The system combines:
 
 ---
 
-## 🎯 The Problem
+## The Problem
 
 Traditional search systems are generally designed around matching words.
 
@@ -83,13 +104,13 @@ ContextAI explores this problem by connecting information from emails, files, me
 
 ---
 
-## 💡 Core Capabilities
+## Core Capabilities
 
 <table>
 <tr>
 <td width="50%" valign="top">
 
-### 🧠 Local AI Processing
+### Local AI Processing
 
 ContextAI uses local AI components for:
 
@@ -102,7 +123,7 @@ ContextAI uses local AI components for:
 
 <td width="50%" valign="top">
 
-### 🔎 Hybrid Search
+### Hybrid Search
 
 Combines multiple retrieval strategies:
 
@@ -118,7 +139,7 @@ Combines multiple retrieval strategies:
 <tr>
 <td width="50%" valign="top">
 
-### 🕸️ Knowledge Graph
+### Knowledge Graph
 
 Uses graph-based storage to represent relationships between knowledge objects and their surrounding context.
 
@@ -126,7 +147,7 @@ Uses graph-based storage to represent relationships between knowledge objects an
 
 <td width="50%" valign="top">
 
-### 🤖 Local LLM
+### Local LLM
 
 Integrates with **Ollama** to support local language-model processing and structured responses.
 
@@ -136,7 +157,7 @@ Integrates with **Ollama** to support local language-model processing and struct
 <tr>
 <td width="50%" valign="top">
 
-### 📧 Gmail Integration
+### Gmail Integration
 
 Connects to Gmail through Google's API and processes authorized email information.
 
@@ -144,7 +165,7 @@ Connects to Gmail through Google's API and processes authorized email informatio
 
 <td width="50%" valign="top">
 
-### 📁 Filesystem Monitoring
+### Filesystem Monitoring
 
 Includes filesystem monitoring components for detecting and processing local information sources.
 
@@ -154,7 +175,7 @@ Includes filesystem monitoring components for detecting and processing local inf
 
 ---
 
-## 🔬 AI Pipeline
+## AI Pipeline
 
 <div align="center">
 
@@ -203,7 +224,7 @@ Includes filesystem monitoring components for detecting and processing local inf
 
 ---
 
-## 🔎 Hybrid Search
+## Hybrid Search
 
 ContextAI does not depend on a single retrieval method.
 
@@ -234,7 +255,7 @@ This allows exact matches and semantically related information to contribute to 
 
 ---
 
-## 🤖 AI Architecture
+## AI Architecture
 
 The AI layer combines several specialized components.
 
@@ -274,7 +295,7 @@ The embedding pipeline uses the `all-MiniLM-L6-v2` model.
 
 ---
 
-## 🗄️ Storage Architecture
+## Storage Architecture
 
 Different storage systems are used for different types of information.
 
@@ -309,7 +330,7 @@ This separation allows graph relationships, vector similarity, and application s
 
 ---
 
-## 🖥️ Desktop Application
+## Desktop Application
 
 ContextAI also contains a desktop interface built using:
 
@@ -330,7 +351,7 @@ The desktop layer provides the user-facing interface for the underlying AI and d
 
 ---
 
-## 📧 Data Connectors
+## Data Connectors
 
 ### Gmail
 
@@ -351,7 +372,7 @@ A filesystem watcher is included for monitoring local information sources and de
 
 ---
 
-## 🏗️ System Architecture
+## System Architecture
 
 <div align="center">
 
@@ -413,7 +434,7 @@ A filesystem watcher is included for monitoring local information sources and de
 
 ---
 
-## 🛠️ Technology Stack
+## Technology Stack
 
 <table>
 <tr>
@@ -449,7 +470,7 @@ A filesystem watcher is included for monitoring local information sources and de
 
 ---
 
-## 📂 Project Structure
+## Project Structure
 
 ```text
 ContextAI_V3/
@@ -481,7 +502,7 @@ ContextAI_V3/
 
 ---
 
-## ⚙️ Configuration
+## Configuration
 
 ContextAI uses environment-based configuration for external credentials.
 
@@ -506,7 +527,7 @@ For Gmail API functionality, valid Google OAuth credentials are required.
 
 ---
 
-## 🚀 Development
+## Development
 
 ### 1. Clone the repository
 
@@ -548,7 +569,7 @@ npm run build
 
 ---
 
-## 🔐 Security
+## Security
 
 If connecting ContextAI to real personal or institutional data:
 
@@ -560,11 +581,11 @@ If connecting ContextAI to real personal or institutional data:
 
 ---
 
-## 🧪 Development Status
+## Development Status
 
 <div align="center">
 
-### 🚧 Active Development
+### Active Development
 
 </div>
 
@@ -586,7 +607,7 @@ Some components are still under active development and experimentation.
 
 ---
 
-## 🔮 Future Direction
+## Future Direction
 
 Potential future improvements include:
 
@@ -602,7 +623,7 @@ Potential future improvements include:
 
 ---
 
-## 👨‍💻 Author
+## Author
 
 <div align="center">
 
@@ -626,7 +647,7 @@ Potential future improvements include:
 
 <div align="center">
 
-### 🧠 Building toward more context-aware AI systems.
+### Building toward more context-aware AI systems.
 
 **Explore the repository to see how local AI, semantic search, and knowledge graphs work together.**
 
